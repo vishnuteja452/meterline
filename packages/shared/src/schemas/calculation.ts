@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PricingAsOfDateSchema } from './dates.js';
 import {
   ProviderSchema,
   QualityRequirementSchema,
@@ -96,7 +97,7 @@ export const WorkloadCostBreakdownSchema = z.object({
   displayName: z.string(),
   taskType: TaskTypeSchema,
   qualityRequirement: QualityRequirementSchema,
-  pricingAsOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  pricingAsOf: PricingAsOfDateSchema,
   pricingCondition: PricingConditionSchema,
   pricingAccuracy: PricingAccuracySchema,
   savingsVerified: z.boolean(),
@@ -147,7 +148,7 @@ export const AggregateCostSummarySchema = z.object({
   }),
   hasUnverifiedPricingConditions: z.boolean(),
   allSavingsVerifiedRequestLevel: z.boolean(),
-  pricingAsOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  pricingAsOf: PricingAsOfDateSchema,
   pricingWarnings: z.array(z.string()),
 });
 

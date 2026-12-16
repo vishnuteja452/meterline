@@ -12,11 +12,11 @@ flowchart LR
   Email["Resend Transactional Email"]
 
   User -- "Manual/Reviewed Workloads" --> Shared
-  User -- "POST /api/extract (plain English)" --> API
-  API -- "Bounded Prompt + JSON Schema" --> LLM
-  API -- "POST /api/analyze / /api/leads / /api/reports" --> Shared
-  API --> DB
-  API --> Email
+  User -- "POST /api/intake (plain English)" --> API
+  API -- "Bounded Prompt + JSON Schema (apps/api)" --> LLM
+  API -- "POST /api/calculate" --> Shared
+  API -. "Upcoming Phases: Leads & Public Reports" .-> DB
+  API -. "Upcoming Phases: Transactional Email" .-> Email
 ```
 
 ---
@@ -24,15 +24,14 @@ flowchart LR
 ## 2. Data Flow (Plain-English Intake to Shareable Report)
 
 1. **Input (Manual or Plain-English Intake)**:
-   - Manual workload lines enter directly into React state (persisted across reloads via `localStorage`).
-   - Plain-English descriptions are sent to `POST /api/extract` on `apps/api`. Only this endpoint ever calls an LLM, returning candidate structured workload lines with `inferred` flags. If the LLM is disabled (demo mode), times out, or fails schema validation, the UI falls back cleanly to the manual form.
-   - Users review and edit every extracted field **before** cost calculations run.
-2. **Deterministic Cost & Optimization Engine (`packages/shared`)**:
-   - Validated workloads (`WorkloadLineInputSchema`) are evaluated deterministically in TypeScript (`analyzeWorkloads`). No LLM is ever used for pricing arithmetic, model ranking, or savings estimates.
-3. **Results, Lead Capture & Sanitized Public Reports**:
-   - The UI displays current spend, optimized spend, top-3 model alternatives per line, waterfall lever attribution, and Meterline's assumed 20% committed-capacity scenario.
-   - Email capture is optional and requested only after results are shown (`POST /api/leads`), storing private contact info in `leads` and sending a report link via Resend.
-   - Public shareable URLs (`/r/:shareId`) read from `public_reports`, which strips email, name, and company name so no private lead data is ever exposed.
+   - Manual workload lines are validated directly against shared Zod schemas (`CalculateApiRequestSchema` / `WorkloadLineInputSchema`).
+   - Plain-English descriptions (`<= 2,000` chars) are sent to `POST /api/intake` on `apps/api`, handled by `createWorkloadIntakeService()` in `apps/api/src/services/llmIntakeService.ts` using the versioned prompt in `apps/api/src/prompts/workloadIntakePrompt.ts`.
+   - This is the **only** backend path that ever calls an external LLM (`openai`, `anthropic`, or `gemini`, configurable via `LLM_PROVIDER` and `LLM_MODEL`). If the LLM API key is missing (`503 LLM_NOT_CONFIGURED`), times out (`504 LLM_TIMEOUT`), hits rate/budget caps (`429`), or returns malformed/schema-invalid JSON (`502`), the API returns a safe error so users fall back cleanly to manual input.
+   - `validateAndNormalizeIntakeOutput()` parses JSON strictly, validates against `LlmIntakeRawResultSchema`, reconciles `modelId` against `PRICING_CATALOG.models` (clearing unverified IDs rather than guessing), and marks `missingFields`, `inferredFields`, `uncertainFields`, and `assumptions` for user editing **before** calculation.
+2. **Deterministic Cost & Optimization Engine (`POST /api/calculate` -> `packages/shared`)**:
+   - Validated single (`{ workload }`) or multi-line (`{ workloads }`) payloads plus `pricingAsOf` (validated against real Gregorian calendar dates via `isValidCalendarDate`) and `assumptions` are passed straight to `analyzeWorkloads()`. No arithmetic or model ranking ever runs in Express routes or via an LLM.
+3. **Results, Lead Capture & Sanitized Public Reports (Phases 4–5 Upcoming)**:
+   - Frontend dashboard rendering, optional post-result email capture (`leads`), Resend delivery, and stripped public report URLs (`/r/:shareId`) will consume these same `@meterline/shared` and `@meterline/api` contracts in subsequent phases.
 
 ---
 
@@ -80,8 +79,17 @@ Simply adding standalone percentage discounts across model switching, routing, c
 
 ---
 
-## 5. Bounding LLM Cost & Latency (API Layer Design)
-- LLM calls are restricted exclusively to `POST /api/extract` (Phase 4) with strict request body limits (`<= 2,000` characters), per-IP rate limiting, request timeouts, deterministic token-cap (`max_tokens`), and a server-side daily spend circuit breaker capped well below the `$5/day` assignment limit (falling back to demo/manual mode when reached).
+## 5. Security, Abuse Protection & Bounding LLM Cost/Latency (API Layer)
+- **HTTP Security & Body Caps**: `apps/api/src/app.ts` enables `helmet()` security headers, disables `x-powered-by`, enforces configurable `cors` origin allowlisting (`CORS_ORIGIN`), caps JSON payloads to `64kb`, and uses centralized error middleware (`apps/api/src/middleware/errorHandler.ts`) that converts malformed JSON, Zod errors, and `PricingValidationError`/`IntakeServiceError` exceptions into structured JSON without exposing stack traces or secret keys.
+- **Bounded Plain-English Intake (`POST /api/intake`)**:
+  - `IntakeRequestSchema` caps descriptions at `<= 2,000` characters and rejects empty/blank strings (`400 VALIDATION_ERROR`).
+  - General `/api` traffic is bounded by `express-rate-limit` (`RATE_LIMIT_MAX_REQUESTS`, default `120` / 15 min) and `/api/intake` has a stricter dedicated limiter (`INTAKE_RATE_LIMIT_MAX_REQUESTS`, default `20` / 15 min).
+  - External LLM calls use `AbortSignal.timeout(LLM_TIMEOUT_MS)` (default `15,000` ms), `temperature: 0`, and `max_tokens`/`maxOutputTokens` capped by `LLM_MAX_TOKENS` (default `1,200`).
+  - `DailySpendTracker` acts as a **process-local estimated daily LLM budget/admission guard** backed by synchronous pre-dispatch reservations against `LLM_DAILY_SPEND_CAP_USD` (schema-capped `<= $5.00/day`), preventing concurrent requests from simultaneously reserving the same remaining budget.
+  - Pre-call cost estimation (`estimateMaxCallCostUsd`) includes **both** `systemPrompt` and `userPrompt` token estimates plus `LLM_MAX_TOKENS`, priced via `resolveModelRateCeiling()`: if the configured `LLM_MODEL` is in `PRICING_CATALOG` with verified tiers, those catalog rates are used; if outside `PRICING_CATALOG` (including defaults `gpt-4o-mini`, `claude-haiku-4-5`, `gemini-2.5-flash`, or custom models) or above an unverified long-context cutoff, Meterline uses conservative fallback assumption rates (`$5.00/1M` input, `$25.00/1M` output) and surfaces a warning. These fallback rates are admission-control assumptions, **not** verified ceilings.
+  - Unused reservation is released **only** when both `inputTokens` and `outputTokens` are reliably returned; if actual settled cost exceeds the reservation, the full uncapped actual cost is retained and subsequent requests are rejected once committed + reserved spend reaches or exceeds the cap. Incomplete telemetry or failed/timed-out requests commit the full reserved estimate so failures cannot silently bypass budget accounting.
+  - **Budget Scope Limitations**: Because both input token pre-estimation and fallback model rates are approximations—and because reservations are in-memory per Node process—actual provider billing can exceed the configured estimate for an already-admitted request (especially on models outside `PRICING_CATALOG`), and multi-replica deployments require an external atomic store (e.g., Redis) for shared admission control.
+- **No-Key Startup & Manual Fallback**: `parseApiEnv()` leaves LLM keys optional so `GET /health` and `POST /api/calculate` operate deterministically even when no LLM key is set (`POST /api/intake` returns `503 LLM_NOT_CONFIGURED`).
 
 ---
 

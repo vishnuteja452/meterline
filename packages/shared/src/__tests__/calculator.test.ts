@@ -10,6 +10,7 @@ import {
   calculatePromptCachingSavings,
   calculateRoutingSavings,
   getModelById,
+  isValidCalendarDate,
   type ModelPricingEntry,
   type WorkloadLineInput,
 } from '../index.js';
@@ -887,5 +888,29 @@ describe('Deterministic cost engine', () => {
         (m) => m.modelId === 'claude-haiku-5-5',
       ),
     ).toBe(false);
+  });
+
+  it('22. rejects invalid calendar dates like 2027-99-99 and non-leap 2026-02-29 in pricingAsOf', () => {
+    expect(isValidCalendarDate('2026-12-31')).toBe(true);
+    expect(isValidCalendarDate('2024-02-29')).toBe(true);
+    expect(isValidCalendarDate('2027-99-99')).toBe(false);
+    expect(isValidCalendarDate('2026-02-29')).toBe(false);
+    expect(isValidCalendarDate('2026-04-31')).toBe(false);
+
+    expect(() =>
+      calculateBaseMonthlyCost(
+        BASE_WORKLOAD,
+        mustGetModel('gpt-6.3-astra'),
+        '2027-99-99',
+      ),
+    ).toThrowError(PricingValidationError);
+
+    expect(() =>
+      analyzeWorkload(BASE_WORKLOAD, { pricingAsOf: '2026-02-29' }),
+    ).toThrow();
+
+    expect(() =>
+      analyzeWorkloads([BASE_WORKLOAD], { pricingAsOf: '2027-99-99' }),
+    ).toThrow();
   });
 });

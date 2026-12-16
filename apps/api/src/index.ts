@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import { createApp } from './app.js';
+import { parseApiEnv } from './config/env.js';
 
-const port = Number(process.env.PORT ?? 4000);
-const app = createApp();
+const env = parseApiEnv();
+const app = createApp({ env });
 
-app.listen(port, () => {
-  console.log(`Meterline API listening on http://localhost:${port}`);
+app.listen(env.PORT, () => {
+  console.log(`Meterline API listening on http://localhost:${env.PORT}`);
 });

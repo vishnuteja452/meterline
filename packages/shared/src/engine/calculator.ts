@@ -26,6 +26,7 @@ import {
   DEFAULT_PRICING_AS_OF,
   OptimizationAssumptionsSchema,
   WorkloadLineInputSchema,
+  isValidCalendarDate,
   type OptimizationAssumptions,
   type WorkloadLineInput,
 } from '../schemas/workload.js';
@@ -94,10 +95,10 @@ function clampNonNegative(value: number): number {
 }
 
 function assertValidPricingAsOf(pricingAsOf: string): string {
-  if (!ISO_DATE_REGEX.test(pricingAsOf)) {
+  if (!ISO_DATE_REGEX.test(pricingAsOf) || !isValidCalendarDate(pricingAsOf)) {
     throw new PricingValidationError(
       'INVALID_INPUT',
-      `Invalid pricingAsOf date "${pricingAsOf}". Expected YYYY-MM-DD.`,
+      `Invalid pricingAsOf calendar date "${pricingAsOf}". Expected a valid YYYY-MM-DD date.`,
     );
   }
   return pricingAsOf;
