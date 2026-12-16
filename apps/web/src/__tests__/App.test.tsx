@@ -12,5 +12,8 @@ describe('App smoke test', () => {
     expect(screen.getByText('openai')).toBeInTheDocument();
     expect(screen.getByText('anthropic')).toBeInTheDocument();
     expect(screen.getByText('google')).toBeInTheDocument();
+    expect(screen.getByText('mistral')).toBeInTheDocument();
+    expect(screen.getByText('deepseek')).toBeInTheDocument();
+    expect(screen.getByText('together')).toBeInTheDocument();
   });
 });

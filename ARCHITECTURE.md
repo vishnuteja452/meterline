@@ -1,0 +1,99 @@
+# Architecture — Meterline LLM Cost Optimizer
+
+## 1. System Architecture
+
+```mermaid
+flowchart LR
+  User["Visitor Browser (React + Vite + Tailwind + Recharts)"]
+  Shared["@meterline/shared (Zod Schemas, Verified Pricing Catalog, Deterministic Waterfall Engine)"]
+  API["@meterline/api (Express + Helmet + Rate Limit + Zod Validation)"]
+  LLM["External LLM Provider (Plain-English Intake Extraction Only)"]
+  DB["Supabase PostgreSQL (Leads & Sanitized Public Report Snapshots)"]
+  Email["Resend Transactional Email"]
+
+  User -- "Manual/Reviewed Workloads" --> Shared
+  User -- "POST /api/extract (plain English)" --> API
+  API -- "Bounded Prompt + JSON Schema" --> LLM
+  API -- "POST /api/analyze / /api/leads / /api/reports" --> Shared
+  API --> DB
+  API --> Email
+```
+
+---
+
+## 2. Data Flow (Plain-English Intake to Shareable Report)
+
+1. **Input (Manual or Plain-English Intake)**:
+   - Manual workload lines enter directly into React state (persisted across reloads via `localStorage`).
+   - Plain-English descriptions are sent to `POST /api/extract` on `apps/api`. Only this endpoint ever calls an LLM, returning candidate structured workload lines with `inferred` flags. If the LLM is disabled (demo mode), times out, or fails schema validation, the UI falls back cleanly to the manual form.
+   - Users review and edit every extracted field **before** cost calculations run.
+2. **Deterministic Cost & Optimization Engine (`packages/shared`)**:
+   - Validated workloads (`WorkloadLineInputSchema`) are evaluated deterministically in TypeScript (`analyzeWorkloads`). No LLM is ever used for pricing arithmetic, model ranking, or savings estimates.
+3. **Results, Lead Capture & Sanitized Public Reports**:
+   - The UI displays current spend, optimized spend, top-3 model alternatives per line, waterfall lever attribution, and Meterline's assumed 20% committed-capacity scenario.
+   - Email capture is optional and requested only after results are shown (`POST /api/leads`), storing private contact info in `leads` and sending a report link via Resend.
+   - Public shareable URLs (`/r/:shareId`) read from `public_reports`, which strips email, name, and company name so no private lead data is ever exposed.
+
+---
+
+## 3. Stack Justification
+
+- **React + Vite + TypeScript + Tailwind CSS (`apps/web`)**: Fast client interactivity, static deployment on Vercel, zero SSR complexity for an interactive calculator, and full strict TypeScript sharing with `packages/shared`.
+- **npm Workspaces Monorepo (`packages/shared`, `apps/api`, `apps/web`)**: Guarantees identical Zod validation schemas, pricing rates, and deterministic math on both client and server without duplicating business logic.
+- **Node.js + Express + TypeScript (`apps/api`)**: Straightforward hosting on Render with explicit middleware control (`helmet`, `cors`, payload size caps, per-IP rate limiting, and daily LLM spend caps).
+- **PostgreSQL via Supabase + Resend**: Managed relational storage for leads and immutable public report snapshots, paired with reliable transactional email delivery.
+
+---
+
+## 4. Deterministic Cost Formulas & Non-Double-Counting Waterfall
+
+### Base Cost Formulas
+For each workload line on model $M$:
+
+$$\text{monthlyInputCost} = \frac{\text{monthlyRequests} \times \text{averageInputTokens} \times \text{inputPricePer1M}}{1{,}000{,}000}$$
+
+$$\text{monthlyOutputCost} = \frac{\text{monthlyRequests} \times \text{averageOutputTokens} \times \text{outputPricePer1M}}{1{,}000{,}000}$$
+
+$$\text{monthlyBaseCost} = \text{monthlyInputCost} + \text{monthlyOutputCost}, \quad \text{annualBaseCost} = \text{monthlyBaseCost} \times 12$$
+
+### Why Levers Are Ordered in a Sequential Waterfall
+Simply adding standalone percentage discounts across model switching, routing, caching, batching, and committed capacity double-counts savings (and can even produce >100% savings or negative costs). Meterline enforces **mutually exclusive traffic cohorts** and evaluates each lever strictly on the remaining spend from the prior step:
+
+1. **Step 1 — Model Downgrade (`model_downgrade`)**:
+   - Replaces the current model with the cheapest eligible model meeting `qualityRequirement` (`must_stay_frontier`, `good_enough`, `cheapest_that_works`) and `contextWindow`, excluding `unsuitable` models for `taskType`.
+   - All subsequent levers (caching, batching) run on the **replacement model's actual prices**, never the retired model's prices.
+2. **Step 2 — Easy-Traffic Model Routing (`model_routing`)**:
+   - Disabled if `qualityRequirement === 'must_stay_frontier'`.
+   - Otherwise, splits requests into two mutually exclusive cohorts: `routingEasyShare` (default `40%`, configurable) routed to the cheapest suitable small model (only if cheaper than the post-downgrade model), and `1 - routingEasyShare` (`60%`) kept on the post-downgrade model.
+   - Default `40%` rationale: enterprise chat, support, and RAG traffic typically contains ~35–45% routine intents (greetings, FAQ lookups, simple formatting) that do not need mid-tier reasoning.
+3. **Step 3 — Prompt Caching (`prompt_caching`)**:
+   - Applied independently to each active cohort's input tokens (`repeatedPrefixShare`), using that model's verified `cachedInputCostPer1M` and `cacheWriteCostPer1M` (default `95%` cache hit rate, `5%` write/refresh). If a model does not publish a cached rate (`null`), caching savings for that cohort equal `$0`.
+4. **Step 4 — Batch API Pricing (`batch_pricing`)**:
+   - Applied to `batchEligibleShare` of each active cohort's **remaining post-caching** input cost and output cost—preventing batch discounts from being claimed on input dollars already saved by caching. If a model lacks Batch pricing (`null`), batch savings equal `$0`.
+5. **Step 5 — Meterline Committed Capacity (`committed_capacity`)**:
+   - Applies Meterline's assumed flat **20% discount** multiplicatively to the post-lever list-price spend (`costAfter = listOptimizedCost * 0.80`), rather than 20% of original unoptimized spend. Explicitly flagged `isAssumedDiscount: true`.
+
+### Mathematical Guarantees
+- Every step satisfies $C_{\text{before}} \ge C_{\text{after}} \ge 0$.
+- The sum of incremental monthly savings across Steps 1–5 equals $C_0 - C_5$ exactly.
+- Final optimized cost can never be negative or exceed unoptimized baseline cost.
+
+---
+
+## 5. Bounding LLM Cost & Latency (API Layer Design)
+- LLM calls are restricted exclusively to `POST /api/extract` (Phase 4) with strict request body limits (`<= 2,000` characters), per-IP rate limiting, request timeouts, deterministic token-cap (`max_tokens`), and a server-side daily spend circuit breaker capped well below the `$5/day` assignment limit (falling back to demo/manual mode when reached).
+
+---
+
+## 6. Known Limitations & Scaling to 10,000 Reports/Day
+- **Date-Aware Pricing (`pricingAsOf`)**: Time-sensitive promotional pricing (e.g., `gemini-3.8-flash` stepping from `$0.75/$3.75` to `$1.50/$7.50`, cache read `$0.075` to `$0.15`, and batch `$0.375/$1.875` to `$0.75/$3.75` on `2027-01-01`) is selected deterministically via an explicit injectable `pricingAsOf` (`YYYY-MM-DD`, defaulting to the `2026-12-16` snapshot). The calculation engine never reads `new Date()` or `Date.now()`.
+- **Context-Threshold Pricing Accuracy Modes (`pricingAccuracy`)**: Meterline distinguishes four explicit pricing-accuracy outcomes (plus a strict opt-out when uniform lengths are disabled):
+  - **`verified_request_level` (`savingsVerified: true`)**: Every active model in the workload (`currentModel`, selected downgrade, and routing target) uses flat token rates with no context-length threshold, so aggregate `averageInputTokens` yields exact list-price token math without per-request distribution ambiguity (`allSavingsVerifiedRequestLevel: true` only when every workload in the analysis meets this bar).
+  - **`estimate_explicit_threshold_split` (`savingsVerified: false`)**: Caller supplied `aboveThresholdRequestShare` on a threshold-sensitive model with verified long-context rates (`gpt-6.3-astra` >272K or `claude-haiku-5-5` >100K). Meterline computes scenario costs and waterfall savings using those cohorts, but flags `savingsVerified: false` (and aggregate `allSavingsVerifiedRequestLevel: false`) because supplying a percentage of requests above threshold still applies the overall `averageInputTokens` to both cohorts—it does not supply cohort-specific mean token lengths or prove exact request-level billing.
+  - **`estimate_uniform_assumption` (`savingsVerified: false`)**: `assumeUniformRequestLengths: true` (default) and no `aboveThresholdRequestShare` is supplied on a threshold-sensitive model (`claude-haiku-5-5`, OpenAI GPT-6 models). Even when `averageInputTokens` is below the cutoff, individual requests exceeding the threshold incur higher billing; Meterline therefore attaches explicit warnings and marks `savingsVerified: false`.
+  - **`withheld_unverified_pricing` / `withheld_missing_distribution` (`savingsVerified: false`)**: Cost and savings are withheld (`needs_review_unverified_long_context` or `needs_review_missing_distribution`) when either a model exceeds a threshold whose long-context rates are not published (`threshold_unverified` on `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`), or `assumeUniformRequestLengths` is set to `false` without supplying `aboveThresholdRequestShare` (in which case threshold-sensitive candidates are also excluded from downgrade/routing recommendations).
+- **Additional Pricing Assumptions**: DeepSeek Peak vs. Off-Peak UTC windows and hidden reasoning/thinking token multipliers are documented in `PRICING_SOURCES.md` and `MODEL_TIERS.md` rather than modeled as per-request time-series logs.
+- **Scaling to 10,000 Reports/Day**:
+  - Move `public_reports` reads behind a CDN/edge cache with immutable `Cache-Control` headers by `shareId`.
+  - Pre-render or cache Open Graph PNGs in object storage (Supabase Storage / S3) instead of generating images per crawler hit.
+  - Replace in-memory rate-limit/spend counters with Redis (Upstash) across horizontal API replicas, and enqueue Resend emails via an async job queue.

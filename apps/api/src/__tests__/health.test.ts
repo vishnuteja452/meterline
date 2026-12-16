@@ -11,7 +11,7 @@ describe('GET /health', () => {
     expect(response.body).toEqual({
       status: 'ok',
       service: '@meterline/api',
-      providers: ['openai', 'anthropic', 'google'],
+      providers: ['openai', 'anthropic', 'google', 'mistral', 'deepseek', 'together'],
     });
   });
 });
