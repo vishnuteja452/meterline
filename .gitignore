@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Test coverage & logs
+coverage/
+*.log
+npm-debug.log*
+
+# Platform / OS
+.vercel/
+.DS_Store
+Thumbs.db

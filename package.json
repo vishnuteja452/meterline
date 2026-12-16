@@ -1,0 +1,24 @@
+{
+  "name": "meterline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Meterline — LLM Cost Optimizer monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.43.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@meterline/api",
+    "dev:web": "npm run dev --workspace=@meterline/web",
+    "build": "npm run build --workspace=@meterline/shared && npm run build --workspace=@meterline/api && npm run build --workspace=@meterline/web",
+    "typecheck": "npm run typecheck --workspace=@meterline/shared && npm run typecheck --workspace=@meterline/api && npm run typecheck --workspace=@meterline/web",
+    "test": "npm run test --workspace=@meterline/shared && npm run test --workspace=@meterline/api && npm run test --workspace=@meterline/web"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
