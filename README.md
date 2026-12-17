@@ -2,7 +2,7 @@
 
 Meterline helps developers, engineering leads, and AI product teams audit their monthly LLM API spend across major providers, extract structured workloads from plain English, and model realistic, non-double-counted savings from model switching, easy-traffic routing, prompt caching, Batch APIs, and Meterline's assumed 20% committed-capacity discount.
 
-> **Current implementation status (through Phase 5):** The shared pricing catalog & deterministic cost engine (`packages/shared`), Express backend (`apps/api`: `GET /health`, `POST /api/calculate`, `POST /api/intake`, `POST /api/leads`, `GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, `GET /r/:shareId` OG metadata), PostgreSQL SQL schema (`supabase/migrations/001_init_meterline.sql`), Resend transactional email delivery, and responsive React + Recharts frontend (`apps/web`, including lead capture and public `/r/:shareId` reports) are implemented and verified with automated tests using mocked service adapters. Live Supabase/Resend credentials and Phase 6 cloud deployment are configured via environment variables when deploying.
+> **Current implementation status (through Phase 6A):** The shared pricing catalog & deterministic cost engine (`packages/shared`), Express backend (`apps/api`: `GET /health`, `POST /api/calculate`, `POST /api/intake`, `POST /api/leads`, `POST /api/leads/retry-email`, `GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, `GET /r/:shareId`), PostgreSQL SQL schema + RPCs (`supabase/migrations/001_init_meterline.sql`), Resend delivery + retry, responsive React + Recharts frontend (`apps/web`), GitHub Actions CI (`.github/workflows/ci.yml`), Vercel SPA/crawler routing (`vercel.json` + `api/crawler-report.ts`), and Render blueprint (`render.yaml`) are implemented and verified locally. Live Supabase/Resend/Vercel/Render deployment awaits environment credentials (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ---
 
@@ -96,6 +96,7 @@ The frontend runs at `http://localhost:5173` and sends calculation/intake reques
 
 ## Documentation Index
 
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Exact Vercel, Render, Supabase, Resend, and GitHub Actions CI setup, social crawler routing, and verification steps.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System diagram, intake/calculation flows, frontend state/persistence, deterministic waterfall math, security bounds, and known limitations.
 - [PRICING_SOURCES.md](PRICING_SOURCES.md) — Official provider pricing URLs and verification dates for all 23 catalog models.
 - [MODEL_TIERS.md](MODEL_TIERS.md) — Task-type suitability tiers and benchmark/evidence notes.

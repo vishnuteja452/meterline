@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build --workspace=@meterline/shared && npm run build --workspace=@meterline/web",
+  "outputDirectory": "apps/web/dist",
+  "rewrites": [
+    {
+      "source": "/r/:shareId",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Ff]acebookexternalhit|[Ff]acebot|meta-externalagent|[Tt]witterbot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot|Slack-ImgProxy|[Dd]iscordbot|[Ww]hats[Aa]pp|[Tt]elegram[Bb]ot|[Aa]pplebot|[Ee]mbedly|[Pp]interest|[Ss]kype[Uu]ri[Pp]review|[Ii]framely|vkShare|bitlybot).*"
+        }
+      ],
+      "destination": "/api/crawler-report?shareId=:shareId"
+    },
+    {
+      "source": "/((?!api/|assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

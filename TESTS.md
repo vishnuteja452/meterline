@@ -19,10 +19,10 @@ npm run test --workspace=@meterline/web
 
 ---
 
-## Test Summary (Observed in Phase 5 Verification)
+## Test Summary (Observed in Phase 6A Verification)
 
-- **Total test files:** 12 (`4` in `@meterline/shared`, `4` in `@meterline/api`, `4` in `@meterline/web`)
-- **Total automated tests:** 72 passing, 0 failed, 0 skipped
+- **Total test files:** 13 (`4` in `@meterline/shared`, `5` in `@meterline/api`, `4` in `@meterline/web`)
+- **Total automated tests:** 75 passing, 0 failed, 0 skipped
 
 | Workspace | File | Tests | Focus |
 | :--- | :--- | :---: | :--- |
@@ -34,6 +34,7 @@ npm run test --workspace=@meterline/web
 | `@meterline/api` | `apps/api/src/__tests__/calculate.test.ts` | 5 | `POST /api/calculate` single/multi workloads without LLM key, `pricingAsOf`, validation/model mismatches, malformed JSON safety |
 | `@meterline/api` | `apps/api/src/__tests__/intake.test.ts` | 12 | LLM output Zod validation, unknown/conflicting model clearing, missing/oversized descriptions, timeouts/failures, daily admission guard concurrency & overrun retention, OpenAI/Anthropic/Gemini adapter parsing |
 | `@meterline/api` | `apps/api/src/__tests__/leadsAndReports.test.ts` | 7 | Sensitive workload-name/ID/PII stripping across JSON/HTML/PNG, concurrent identical submissions (`201`/`200` + `'in_progress'`), failure + `POST /api/leads/retry-email` + mismatch rejection + concurrent retry lock + zero PII logs, `410` revocation/expiry + `400`/`404` + `no-store` cache headers across all 3 public surfaces, `503`/`429`, and mocked Supabase RPC + allowlisted select checks |
+| `@meterline/api` | `apps/api/src/__tests__/deploymentRouting.test.ts` | 3 | CI/Vercel/Render build-order & health-check validation, browser vs. social crawler `User-Agent` routing rules in `vercel.json`, and `api/crawler-report.ts` metadata proxy, `410`/`404` forwarding, `400`/`503` handling, and loop prevention |
 | `@meterline/web` | `apps/web/src/__tests__/App.test.tsx` | 1 | Smoke render of application heading & supported provider scope |
 | `@meterline/web` | `apps/web/src/__tests__/storage.test.ts` | 4 | `localStorage` valid save/restore, empty restoration for unknown or provider-mismatched models (zero silent substitution), corrupt-JSON/schema recovery |
 | `@meterline/web` | `apps/web/src/__tests__/MeterlineApp.test.tsx` | 8 | Landing CTA, Zod validation, add/edit/remove workloads, persistence across remount, stale-model calculation guard, intake extraction + uncertain model guard + fallback alert, calculation 400/500 recovery & duplicate-submit guard, results dashboard + charts + per-workload top-3 alternatives + empty alternatives state, `>$1,000/mo` & `<$50/mo` messaging |
@@ -64,3 +65,4 @@ npm run test --workspace=@meterline/web
 
 1. **`packages/shared/src/__tests__/report.test.ts` (4 tests)**: Email normalization, `ShareIdSchema` checks, `CreateLeadRequestSchema` & `RetryLeadEmailRequestSchema` validation, `'in_progress'` status acceptance, and strict Zod rejection of both injected PII keys (`id`/`email`/`company`) and non-neutralized custom workload names/IDs.
 2. **`apps/api/src/__tests__/leadsAndReports.test.ts` (7 tests)**: Full audit suite covering sensitive workload-name/ID/PII stripping across JSON, HTML, and OG PNG; concurrent identical submissions sharing one DB record and sending one email (`'in_progress'` returned to overlapping caller); initial email failure + safe `POST /api/leads/retry-email` (rejecting mismatched emails, avoiding duplicate leads/reports, non-duplicating after `'sent'`, zero PII/secrets in logs); concurrent retry dispatch locking; `Cache-Control: no-store` + no `ETag` + `OgImageCache` eviction causing `410` across JSON/HTML/`og.png` when revoked or expired (plus `400`/`404`); `503`/`429`; and mocked Supabase client RPC calls (`create_or_reuse_lead_report`, `claim_lead_email_dispatch`) + allowlisted reads.
+3. **`apps/api/src/__tests__/deploymentRouting.test.ts` (3 tests)**: Verifies monorepo build order (`@meterline/shared` before `@meterline/web` and `@meterline/api`) across `.github/workflows/ci.yml`, `vercel.json`, and `render.yaml`, validates `vercel.json` browser vs. social crawler `User-Agent` routing rules, and exercises `api/crawler-report.ts` (`handleCrawlerReportRequest`) across `200`, `410`, `400`, `503`, and recursive proxy/redirect loop protection (`502`).
