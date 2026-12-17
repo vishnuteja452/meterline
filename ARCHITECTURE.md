@@ -8,15 +8,15 @@ flowchart LR
   Shared["@meterline/shared (Zod Schemas, Verified Pricing Catalog, Deterministic Waterfall Engine)"]
   API["@meterline/api (Express + Helmet + Rate Limit + Zod Validation)"]
   LLM["External LLM Provider (Plain-English Intake Extraction Only)"]
-  DB["Supabase PostgreSQL (Leads & Sanitized Public Report Snapshots)"]
-  Email["Resend Transactional Email"]
+  DB["Supabase PostgreSQL (Upcoming Phase 5)"]
+  Email["Resend Transactional Email (Upcoming Phase 5)"]
 
-  User -- "Manual/Reviewed Workloads" --> Shared
+  User -- "Shared Zod Validation & Catalog UI" --> Shared
   User -- "POST /api/intake (plain English)" --> API
   API -- "Bounded Prompt + JSON Schema (apps/api)" --> LLM
   API -- "POST /api/calculate" --> Shared
-  API -. "Upcoming Phases: Leads & Public Reports" .-> DB
-  API -. "Upcoming Phases: Transactional Email" .-> Email
+  API -. "Phase 5: Leads & Public Reports" .-> DB
+  API -. "Phase 5: Transactional Email" .-> Email
 ```
 
 ---
@@ -35,12 +35,16 @@ flowchart LR
 
 ---
 
-## 3. Stack Justification
-
-- **React + Vite + TypeScript + Tailwind CSS (`apps/web`)**: Fast client interactivity, static deployment on Vercel, zero SSR complexity for an interactive calculator, and full strict TypeScript sharing with `packages/shared`.
+## 3. Frontend Architecture, State & Stack Justification
+- **React + TypeScript + Vite + Tailwind CSS + Recharts (`apps/web`)**:
+  - `src/hooks/useMeterlineApp.ts`: Central React hook managing workload lines, calculation assumptions, view switching (`builder` <-> `results`) without losing form state, in-flight submission guards (`useRef` mutexes prevent duplicate `POST /api/calculate` or `POST /api/intake` submissions), and API error recovery.
+  - `src/lib/storage.ts`: Versioned `localStorage` persistence (`meterline.workloads.v1`) validated with Zod on save and restore; corrupt or outdated stored payloads are discarded safely with a user recovery banner. Only workload inputs and calculation assumptions are persisted (never API keys, secrets, or lead PII).
+  - `src/lib/validation.ts`: Reuses `WorkloadLineInputSchema`, `OptimizationAssumptionsSchema`, `PricingAsOfDateSchema`, and `PRICING_CATALOG` (`getModelsByProvider`, `getModelById`) from `@meterline/shared` for immediate field-level validation without silently substituting invalid entries.
+  - `src/services/apiClient.ts`: Centralized HTTP client reading `VITE_API_BASE_URL` (default `http://localhost:4000`), validating outgoing payloads (`CalculateApiRequestSchema`, `IntakeRequestSchema`) and incoming API responses (`CostCalculationResultSchema`, `IntakeResponseSchema`).
+  - `src/features/`: Modular `landing/`, `intake/`, `workloads/`, and `results/` components including 3 Recharts visualizations (`ResultsCharts.tsx`), per-workload Top-3 alternatives (`WorkloadResultCard.tsx`), and savings-threshold banners (`>$1,000/mo` vs `<$50/mo` presentation placeholders for Phase 5).
+  - **Why calculation logic stays on the backend**: Keeping `analyzeWorkloads()` strictly behind `POST /api/calculate` (while sharing only read-only catalog rates and Zod schemas in the browser) guarantees single-source arithmetic, consistent pricing-date audits, zero LLM math, and identical API behavior across web UI and automated tests.
 - **npm Workspaces Monorepo (`packages/shared`, `apps/api`, `apps/web`)**: Guarantees identical Zod validation schemas, pricing rates, and deterministic math on both client and server without duplicating business logic.
-- **Node.js + Express + TypeScript (`apps/api`)**: Straightforward hosting on Render with explicit middleware control (`helmet`, `cors`, payload size caps, per-IP rate limiting, and daily LLM spend caps).
-- **PostgreSQL via Supabase + Resend**: Managed relational storage for leads and immutable public report snapshots, paired with reliable transactional email delivery.
+- **Node.js + Express + TypeScript (`apps/api`)**: Straightforward hosting with explicit middleware control (`helmet`, `cors`, payload size caps, per-IP rate limiting, and estimated daily LLM admission guards).
 
 ---
 
