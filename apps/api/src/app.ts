@@ -15,12 +15,27 @@ import {
 } from './middleware/errorHandler.js';
 import { createCalculateRouter } from './routes/calculate.js';
 import { createIntakeRouter } from './routes/intake.js';
+import { createLeadsRouter } from './routes/leads.js';
+import {
+  createPublicReportMetadataRouter,
+  createReportsApiRouter,
+} from './routes/reports.js';
+import {
+  type ResendEmailSender,
+  type TransactionalEmailService,
+  createResendEmailService,
+} from './services/emailService.js';
 import {
   type DailySpendTracker,
   type LlmProviderCaller,
   type WorkloadIntakeService,
   createWorkloadIntakeService,
 } from './services/llmIntakeService.js';
+import { OgImageCache } from './services/ogImageService.js';
+import {
+  type ReportPersistenceRepository,
+  createSupabaseReportRepository,
+} from './services/persistenceService.js';
 
 export interface CreateAppOptions {
   env?: Partial<ApiEnvConfig>;
@@ -28,6 +43,11 @@ export interface CreateAppOptions {
   callLlm?: LlmProviderCaller;
   fetchImpl?: typeof fetch;
   spendTracker?: DailySpendTracker;
+  reportRepository?: ReportPersistenceRepository;
+  emailService?: TransactionalEmailService;
+  resendSender?: ResendEmailSender;
+  ogCache?: OgImageCache;
+  now?: () => Date;
 }
 
 /**
@@ -49,6 +69,15 @@ export function createApp(options: CreateAppOptions = {}): Express {
       fetchImpl: options.fetchImpl,
       spendTracker: options.spendTracker,
     });
+
+  const reportRepository =
+    options.reportRepository ?? createSupabaseReportRepository(env);
+
+  const emailService =
+    options.emailService ??
+    createResendEmailService(env, options.resendSender);
+
+  const ogCache = options.ogCache ?? new OgImageCache();
 
   const apiLimiter = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
@@ -77,8 +106,23 @@ export function createApp(options: CreateAppOptions = {}): Express {
     },
   });
 
+  const leadLimiter = rateLimit({
+    windowMs: env.LEAD_RATE_LIMIT_WINDOW_MS,
+    limit: env.LEAD_RATE_LIMIT_MAX_REQUESTS,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+      error: {
+        code: 'LEAD_RATE_LIMITED',
+        message:
+          'Too many report-save requests from this IP. Please try again later.',
+      },
+    },
+  });
+
   const app = express();
   app.disable('x-powered-by');
+  app.disable('etag');
   if (env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
   }
@@ -103,9 +147,38 @@ export function createApp(options: CreateAppOptions = {}): Express {
     res.status(200).json(payload);
   });
 
+  // Server-rendered crawler metadata route for /r/:shareId
+  app.use(
+    createPublicReportMetadataRouter({
+      env,
+      repository: reportRepository,
+      ogCache,
+      now: options.now,
+    }),
+  );
+
   app.use('/api', apiLimiter);
   app.use('/api', createCalculateRouter());
   app.use('/api', createIntakeRouter(intakeService, intakeLimiter));
+  app.use(
+    '/api',
+    createLeadsRouter({
+      env,
+      repository: reportRepository,
+      emailService,
+      leadRateLimiter: leadLimiter,
+      now: options.now,
+    }),
+  );
+  app.use(
+    '/api',
+    createReportsApiRouter({
+      env,
+      repository: reportRepository,
+      ogCache,
+      now: options.now,
+    }),
+  );
 
   app.use(notFoundHandler);
   app.use(apiErrorHandler);

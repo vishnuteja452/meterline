@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { PricingValidationError } from '@meterline/shared';
 import { ZodError, type ZodIssue } from 'zod';
 import { IntakeServiceError } from '../services/llmIntakeService.js';
+import { PersistenceError } from '../services/persistenceService.js';
 
 export interface FormattedValidationIssue {
   path: string;
@@ -127,6 +128,16 @@ export const apiErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
         code: err.code,
         message: err.message,
         ...(err.details !== undefined ? { details: err.details } : {}),
+      },
+    });
+    return;
+  }
+
+  if (err instanceof PersistenceError) {
+    res.status(err.statusCode).json({
+      error: {
+        code: err.code,
+        message: err.message,
       },
     });
     return;

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { parseApiEnv } from '../config/env.js';
 import {
   DailySpendTracker,
   IntakeServiceError,
@@ -511,21 +512,21 @@ describe('POST /api/intake', () => {
       () => new Date('2026-12-16T12:00:00Z'),
     );
     const service = createWorkloadIntakeService({
-      env: {
+      env: parseApiEnv({
         NODE_ENV: 'test',
-        PORT: 4000,
+        PORT: '4000',
         CORS_ORIGIN: 'http://localhost:5173',
         LLM_PROVIDER: 'openai',
         LLM_MODEL: 'gpt-4o-mini',
         OPENAI_API_KEY: 'sk-concurrent-service',
-        LLM_TIMEOUT_MS: 5_000,
-        LLM_MAX_TOKENS: 1200,
-        LLM_DAILY_SPEND_CAP_USD: capUsd,
-        RATE_LIMIT_WINDOW_MS: 60_000,
-        RATE_LIMIT_MAX_REQUESTS: 100,
-        INTAKE_RATE_LIMIT_WINDOW_MS: 60_000,
-        INTAKE_RATE_LIMIT_MAX_REQUESTS: 100,
-      },
+        LLM_TIMEOUT_MS: '5000',
+        LLM_MAX_TOKENS: '1200',
+        LLM_DAILY_SPEND_CAP_USD: String(capUsd),
+        RATE_LIMIT_WINDOW_MS: '60000',
+        RATE_LIMIT_MAX_REQUESTS: '100',
+        INTAKE_RATE_LIMIT_WINDOW_MS: '60000',
+        INTAKE_RATE_LIMIT_MAX_REQUESTS: '100',
+      }),
       spendTracker: serviceTracker,
       callLlm: async () => {
         serviceCallCount += 1;

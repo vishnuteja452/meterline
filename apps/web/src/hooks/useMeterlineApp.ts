@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
+  CalculateApiRequest,
   CostCalculationResult,
+  CreateLeadResponse,
   IntakeResponse,
   WorkloadLineInput,
 } from '@meterline/shared';
@@ -69,6 +71,10 @@ export function useMeterlineApp() {
   const [calculationError, setCalculationError] = useState<string | null>(null);
   const [calculationResult, setCalculationResult] =
     useState<CostCalculationResult | null>(null);
+  const [lastCalculationRequest, setLastCalculationRequest] =
+    useState<CalculateApiRequest | null>(null);
+  const [savedReportResult, setSavedReportResult] =
+    useState<CreateLeadResponse | null>(null);
 
   const [intakeDescription, setIntakeDescription] = useState('');
   const [isExtracting, setIsExtracting] = useState(false);
@@ -153,6 +159,8 @@ export function useMeterlineApp() {
     setBuilderFormError(null);
     setCalculationError(null);
     setCalculationResult(null);
+    setLastCalculationRequest(null);
+    setSavedReportResult(null);
     setStorageRecoveryNotice(false);
     setActiveView('builder');
   }, []);
@@ -205,13 +213,17 @@ export function useMeterlineApp() {
     calculatingRef.current = true;
     setIsCalculating(true);
 
+    const payload: CalculateApiRequest = {
+      workloads: validWorkloads,
+      assumptions: assumptionsValidation.validAssumptions,
+      pricingAsOf: assumptionsValidation.validAssumptions.pricingAsOf,
+    };
+
     try {
-      const result = await calculateWorkloadCosts({
-        workloads: validWorkloads,
-        assumptions: assumptionsValidation.validAssumptions,
-        pricingAsOf: assumptionsValidation.validAssumptions.pricingAsOf,
-      });
+      const result = await calculateWorkloadCosts(payload);
+      setLastCalculationRequest(payload);
       setCalculationResult(result);
+      setSavedReportResult(null);
       setActiveView('results');
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -370,6 +382,9 @@ export function useMeterlineApp() {
     isCalculating,
     calculationError,
     calculationResult,
+    lastCalculationRequest,
+    savedReportResult,
+    setSavedReportResult,
     addWorkload,
     removeWorkload,
     updateWorkload,

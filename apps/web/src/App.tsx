@@ -1,17 +1,55 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { Header } from './components/Header.js';
 import { IntakePanel } from './features/intake/IntakePanel.js';
 import { HeroSection } from './features/landing/HeroSection.js';
+import { PublicReportPage } from './features/reports/PublicReportPage.js';
 import { ResultsDashboard } from './features/results/ResultsDashboard.js';
 import { WorkloadBuilder } from './features/workloads/WorkloadBuilder.js';
 import { useMeterlineApp } from './hooks/useMeterlineApp.js';
 
+function extractPublicShareId(pathname: string): string | null {
+  const match = /^\/r\/([^/]+)\/?$/.exec(pathname);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
 export function App() {
   const app = useMeterlineApp();
   const builderAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [publicShareId, setPublicShareId] = useState<string | null>(() =>
+    typeof window !== 'undefined'
+      ? extractPublicShareId(window.location.pathname)
+      : null,
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPublicShareId(extractPublicShareId(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
+
+  const navigateHome = () => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setPublicShareId(null);
+    document.title = 'Meterline — LLM Cost Optimizer';
+  };
+
+  const navigatePublicReport = (shareId: string) => {
+    const targetPath = `/r/${encodeURIComponent(shareId)}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setPublicShareId(shareId);
+  };
 
   const handleAnalyzeClick = () => {
+    navigateHome();
     app.setActiveView('builder');
     if (
       builderAnchorRef.current &&
@@ -25,81 +63,103 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Header
         activeView={app.activeView}
-        onSelectView={app.setActiveView}
+        onSelectView={(view) => {
+          navigateHome();
+          app.setActiveView(view);
+        }}
         hasResults={Boolean(app.calculationResult)}
         workloadCount={app.workloads.length}
         pricingAsOf={app.assumptions.pricingAsOf}
-        onResetSaved={app.resetSavedWorkloads}
+        onResetSaved={() => {
+          navigateHome();
+          app.resetSavedWorkloads();
+        }}
       />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        {app.storageRecoveryNotice && (
-          <div
-            role="status"
-            className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
-          >
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                Saved browser workload data was malformed or outdated and has been
-                safely reset to defaults.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={app.dismissStorageNotice}
-              aria-label="Dismiss storage recovery notice"
-              className="rounded p-1 hover:bg-amber-100"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {app.activeView === 'builder' || !app.calculationResult ? (
-          <>
-            <HeroSection onAnalyzeClick={handleAnalyzeClick} />
-
-            <div ref={builderAnchorRef} className="space-y-6">
-              <IntakePanel
-                description={app.intakeDescription}
-                onDescriptionChange={app.setIntakeDescription}
-                isExtracting={app.isExtracting}
-                intakeError={app.intakeError}
-                intakeReview={app.intakeReview}
-                draftErrors={app.intakeDraftErrors}
-                onSubmitIntake={app.submitIntake}
-                onUpdateDraft={app.updateIntakeDraft}
-                onAddDraft={app.addIntakeDraftToWorkloads}
-                onDiscardDraft={app.discardIntakeDraft}
-                onClearReview={app.clearIntakeReview}
-              />
-
-              <WorkloadBuilder
-                workloads={app.workloads}
-                assumptions={app.assumptions}
-                rowErrors={app.rowErrors}
-                assumptionsErrors={app.assumptionsErrors}
-                builderFormError={app.builderFormError}
-                calculationError={app.calculationError}
-                isCalculating={app.isCalculating}
-                onAddWorkload={app.addWorkload}
-                onRemoveWorkload={app.removeWorkload}
-                onUpdateWorkload={app.updateWorkload}
-                onUpdateAssumptions={app.updateAssumptions}
-                onResetSaved={app.resetSavedWorkloads}
-                onSubmitCalculation={app.submitCalculation}
-              />
-            </div>
-          </>
-        ) : (
-          <ResultsDashboard
-            result={app.calculationResult}
-            isCalculating={app.isCalculating}
-            calculationError={app.calculationError}
-            onEditWorkloads={() => app.setActiveView('builder')}
-            onRecalculate={app.submitCalculation}
+        {publicShareId ? (
+          <PublicReportPage
+            shareId={publicShareId}
+            onStartOwnAnalysis={() => {
+              navigateHome();
+              app.setActiveView('builder');
+            }}
           />
+        ) : (
+          <>
+            {app.storageRecoveryNotice && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Saved browser workload data was malformed or outdated and
+                    has been safely reset to defaults.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={app.dismissStorageNotice}
+                  aria-label="Dismiss storage recovery notice"
+                  className="rounded p-1 hover:bg-amber-100"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            {app.activeView === 'builder' || !app.calculationResult ? (
+              <>
+                <HeroSection onAnalyzeClick={handleAnalyzeClick} />
+
+                <div ref={builderAnchorRef} className="space-y-6">
+                  <IntakePanel
+                    description={app.intakeDescription}
+                    onDescriptionChange={app.setIntakeDescription}
+                    isExtracting={app.isExtracting}
+                    intakeError={app.intakeError}
+                    intakeReview={app.intakeReview}
+                    draftErrors={app.intakeDraftErrors}
+                    onSubmitIntake={app.submitIntake}
+                    onUpdateDraft={app.updateIntakeDraft}
+                    onAddDraft={app.addIntakeDraftToWorkloads}
+                    onDiscardDraft={app.discardIntakeDraft}
+                    onClearReview={app.clearIntakeReview}
+                  />
+
+                  <WorkloadBuilder
+                    workloads={app.workloads}
+                    assumptions={app.assumptions}
+                    rowErrors={app.rowErrors}
+                    assumptionsErrors={app.assumptionsErrors}
+                    builderFormError={app.builderFormError}
+                    calculationError={app.calculationError}
+                    isCalculating={app.isCalculating}
+                    onAddWorkload={app.addWorkload}
+                    onRemoveWorkload={app.removeWorkload}
+                    onUpdateWorkload={app.updateWorkload}
+                    onUpdateAssumptions={app.updateAssumptions}
+                    onResetSaved={app.resetSavedWorkloads}
+                    onSubmitCalculation={app.submitCalculation}
+                  />
+                </div>
+              </>
+            ) : (
+              <ResultsDashboard
+                result={app.calculationResult}
+                calculationRequest={app.lastCalculationRequest}
+                savedReport={app.savedReportResult}
+                isCalculating={app.isCalculating}
+                calculationError={app.calculationError}
+                onEditWorkloads={() => app.setActiveView('builder')}
+                onRecalculate={app.submitCalculation}
+                onReportSaved={app.setSavedReportResult}
+                onOpenPublicReport={navigatePublicReport}
+              />
+            )}
+          </>
         )}
       </main>
     </div>

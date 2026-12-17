@@ -1,11 +1,22 @@
 import {
   CalculateApiRequestSchema,
   CostCalculationResultSchema,
+  CreateLeadRequestSchema,
+  CreateLeadResponseSchema,
   IntakeRequestSchema,
   IntakeResponseSchema,
+  PublicReportResponseSchema,
+  RetryLeadEmailRequestSchema,
+  RetryLeadEmailResponseSchema,
+  ShareIdSchema,
   type CalculateApiRequest,
   type CostCalculationResult,
+  type CreateLeadRequest,
+  type CreateLeadResponse,
   type IntakeResponse,
+  type PublicReportResponse,
+  type RetryLeadEmailRequest,
+  type RetryLeadEmailResponse,
 } from '@meterline/shared';
 
 export interface ApiValidationIssue {
@@ -153,6 +164,134 @@ export async function extractWorkloadsFromDescription(
       502,
       'INVALID_API_RESPONSE',
       'Received an unexpected intake payload from the API. Please enter workloads manually.',
+    );
+  }
+
+  return parsed.data;
+}
+
+export async function submitLeadReport(
+  payload: CreateLeadRequest,
+  options: { baseUrl?: string; signal?: AbortSignal } = {},
+): Promise<CreateLeadResponse> {
+  const validatedRequest = CreateLeadRequestSchema.parse(payload);
+  const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/leads`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validatedRequest),
+      signal: options.signal,
+    });
+  } catch {
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'Unable to reach the report-saving service. Check your connection and try again.',
+    );
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  const json: unknown = await response.json();
+  const parsed = CreateLeadResponseSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      502,
+      'INVALID_API_RESPONSE',
+      'Received an unexpected response while saving your report.',
+    );
+  }
+
+  return parsed.data;
+}
+
+export async function fetchPublicReport(
+  shareId: string,
+  options: { baseUrl?: string; signal?: AbortSignal } = {},
+): Promise<PublicReportResponse> {
+  const validId = ShareIdSchema.safeParse(shareId);
+  if (!validId.success) {
+    throw new ApiClientError(
+      400,
+      'INVALID_SHARE_ID',
+      'This report link format is invalid.',
+    );
+  }
+
+  const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
+  let response: Response;
+  try {
+    response = await fetch(
+      `${baseUrl}/api/reports/${encodeURIComponent(validId.data)}`,
+      {
+        method: 'GET',
+        signal: options.signal,
+      },
+    );
+  } catch {
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'Unable to reach the report server. Please try again shortly.',
+    );
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  const json: unknown = await response.json();
+  const parsed = PublicReportResponseSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      502,
+      'INVALID_API_RESPONSE',
+      'Received an unexpected public report payload.',
+    );
+  }
+
+  return parsed.data;
+}
+
+export async function retryLeadEmail(
+  payload: RetryLeadEmailRequest,
+  options: { baseUrl?: string; signal?: AbortSignal } = {},
+): Promise<RetryLeadEmailResponse> {
+  const validated = RetryLeadEmailRequestSchema.parse(payload);
+  const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/leads/retry-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validated),
+      signal: options.signal,
+    });
+  } catch {
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'Unable to reach the email delivery service right now.',
+    );
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  const json: unknown = await response.json();
+  const parsed = RetryLeadEmailResponseSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      502,
+      'INVALID_API_RESPONSE',
+      'Received an unexpected response while retrying email delivery.',
     );
   }
 

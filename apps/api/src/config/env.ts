@@ -37,6 +37,29 @@ export const ApiEnvSchema = z.object({
     .min(1_000)
     .default(15 * 60 * 1_000),
   INTAKE_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).default(20),
+  LEAD_RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .default(15 * 60 * 1_000),
+  LEAD_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).default(15),
+  SUPABASE_URL: OptionalSecretSchema,
+  SUPABASE_SERVICE_ROLE_KEY: OptionalSecretSchema,
+  RESEND_API_KEY: OptionalSecretSchema,
+  RESEND_FROM_EMAIL: OptionalSecretSchema,
+  PUBLIC_APP_URL: z
+    .string()
+    .trim()
+    .url()
+    .default('http://localhost:5173')
+    .transform((v) => v.replace(/\/+$/, '')),
+  PUBLIC_API_URL: z
+    .string()
+    .trim()
+    .url()
+    .default('http://localhost:4000')
+    .transform((v) => v.replace(/\/+$/, '')),
+  REPORT_DEFAULT_TTL_DAYS: z.coerce.number().int().min(0).max(365).default(90),
 });
 
 export type ApiEnvConfig = z.infer<typeof ApiEnvSchema>;

@@ -1,4 +1,8 @@
-import type { CostCalculationResult } from '@meterline/shared';
+import type {
+  CalculateApiRequest,
+  CostCalculationResult,
+  CreateLeadResponse,
+} from '@meterline/shared';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,23 +15,32 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { formatPercent, formatUsd } from '../../lib/formatters.js';
+import { LeadCaptureCard } from './LeadCaptureCard.js';
 import { ResultsCharts } from './ResultsCharts.js';
 import { WorkloadResultCard } from './WorkloadResultCard.js';
 
 interface ResultsDashboardProps {
   result: CostCalculationResult;
+  calculationRequest?: CalculateApiRequest | null;
+  savedReport?: CreateLeadResponse | null;
   isCalculating: boolean;
   calculationError: string | null;
   onEditWorkloads: () => void;
   onRecalculate: () => void;
+  onReportSaved?: (saved: CreateLeadResponse) => void;
+  onOpenPublicReport?: (shareId: string) => void;
 }
 
 export function ResultsDashboard({
   result,
+  calculationRequest = null,
+  savedReport = null,
   isCalculating,
   calculationError,
   onEditWorkloads,
   onRecalculate,
+  onReportSaved = () => undefined,
+  onOpenPublicReport = () => undefined,
 }: ResultsDashboardProps) {
   const { summary, assumptions } = result;
   const totalSavingsMonthly = summary.totalMonthlySavingsWithCommitted;
@@ -195,13 +208,13 @@ export function ResultsDashboard({
               </p>
             </div>
             <div className="shrink-0">
-              <button
-                type="button"
+              <a
+                href="#save-share-report"
                 className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
               >
                 <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                <span>Talk to Meterline (Save Report in Phase 5)</span>
-              </button>
+                <span>Save Report &amp; Request Review</span>
+              </a>
             </div>
           </div>
         </section>
@@ -229,10 +242,17 @@ export function ResultsDashboard({
             <div className="shrink-0">
               <button
                 type="button"
+                onClick={() => {
+                  const emailInput = document.getElementById('lead-email');
+                  if (emailInput) {
+                    emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    emailInput.focus();
+                  }
+                }}
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
-                <span>Tell me when prices drop for my stack (Phase 5)</span>
+                <span>Tell me when prices drop for my stack</span>
               </button>
             </div>
           </div>
@@ -330,6 +350,15 @@ export function ResultsDashboard({
 
       {/* Recharts Visualizations */}
       <ResultsCharts result={result} />
+
+      {/* Lead Capture, Shareable Public Link & Email Delivery */}
+      <LeadCaptureCard
+        calculationRequest={calculationRequest}
+        savedReport={savedReport}
+        monthlySavingsWithCommitted={totalSavingsMonthly}
+        onReportSaved={onReportSaved}
+        onOpenPublicReport={onOpenPublicReport}
+      />
 
       {/* Per-Workload Breakdowns & Top-3 Alternatives per Workload */}
       <section aria-labelledby="per-workload-heading" className="space-y-4">

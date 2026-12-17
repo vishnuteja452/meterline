@@ -8,15 +8,15 @@ flowchart LR
   Shared["@meterline/shared (Zod Schemas, Verified Pricing Catalog, Deterministic Waterfall Engine)"]
   API["@meterline/api (Express + Helmet + Rate Limit + Zod Validation)"]
   LLM["External LLM Provider (Plain-English Intake Extraction Only)"]
-  DB["Supabase PostgreSQL (Upcoming Phase 5)"]
-  Email["Resend Transactional Email (Upcoming Phase 5)"]
+  DB["Supabase PostgreSQL (Leads & Sanitized Public Reports)"]
+  Email["Resend Transactional Email (Report Links)"]
 
   User -- "Shared Zod Validation & Catalog UI" --> Shared
   User -- "POST /api/intake (plain English)" --> API
   API -- "Bounded Prompt + JSON Schema (apps/api)" --> LLM
-  API -- "POST /api/calculate" --> Shared
-  API -. "Phase 5: Leads & Public Reports" .-> DB
-  API -. "Phase 5: Transactional Email" .-> Email
+  API -- "POST /api/calculate & Server Recompute" --> Shared
+  API -- "POST /api/leads & GET /api/reports/:shareId" --> DB
+  API -- "Send Report Link (Backend-Only)" --> Email
 ```
 
 ---
@@ -30,8 +30,16 @@ flowchart LR
    - `validateAndNormalizeIntakeOutput()` parses JSON strictly, validates against `LlmIntakeRawResultSchema`, reconciles `modelId` against `PRICING_CATALOG.models` (clearing unverified IDs rather than guessing), and marks `missingFields`, `inferredFields`, `uncertainFields`, and `assumptions` for user editing **before** calculation.
 2. **Deterministic Cost & Optimization Engine (`POST /api/calculate` -> `packages/shared`)**:
    - Validated single (`{ workload }`) or multi-line (`{ workloads }`) payloads plus `pricingAsOf` (validated against real Gregorian calendar dates via `isValidCalendarDate`) and `assumptions` are passed straight to `analyzeWorkloads()`. No arithmetic or model ranking ever runs in Express routes or via an LLM.
-3. **Results, Lead Capture & Sanitized Public Reports (Phases 4–5 Upcoming)**:
-   - Frontend dashboard rendering, optional post-result email capture (`leads`), Resend delivery, and stripped public report URLs (`/r/:shareId`) will consume these same `@meterline/shared` and `@meterline/api` contracts in subsequent phases.
+3. **Lead Capture, Supabase Persistence, Sanitized Public Reports & Transactional Email (Phase 5 + Security Audit)**:
+   - `POST /api/leads` validates `CreateLeadRequestSchema` (`email`, optional `company`, `role`, `monthlySpendBand`, explicit `consent: true`, and `calculationRequest`), normalizes email via `normalizeEmailAddress()`, and recomputes `analyzeWorkloads()` deterministically on the server so client-tampered totals cannot be saved.
+   - `reportSanitizer.ts` replaces user-entered workload IDs and names with neutral sequential identifiers (`workload-1` / `Workload 1`, `workload-2` / `Workload 2`, enforced by `SanitizedWorkloadCostBreakdownSchema` and `SanitizedPublicReportPayloadSchema.strict()`) and computes a deterministic SHA-256 `report_hash` (`computeCanonicalReportHash`). Thus, public payloads contain zero lead PII, company details, internal UUIDs, or custom workload names/descriptions.
+   - **Concurrent Idempotency & Zero-Orphan Persistence**: `public.leads` enforces `UNIQUE (email_normalized, report_hash)`. `createSupabaseReportRepository()` invokes the transactional PostgreSQL RPC `public.create_or_reuse_lead_report` (using a transaction-scoped `pg_advisory_xact_lock` on `(email_normalized, report_hash)` plus row locking), ensuring concurrent identical submissions either share one newly created report + lead in a single atomic DB transaction (rolling back cleanly if either insert fails) or reuse the existing active non-expired `share_id` (`200 OK`, `duplicateReportReused: true`). Expired or revoked links atomically re-point to a fresh active report without creating duplicate `leads` rows.
+   - **Atomic Email Dispatch & Safe Retries**: Before calling Resend, `POST /api/leads` and `POST /api/leads/retry-email` acquire an atomic DB lease via `public.claim_lead_email_dispatch` (`email_dispatch_status` transitioning from `'pending' | 'failed'`—or stale `'sending'` after 120s—to `'sending'`). Concurrent retries or duplicate submissions observe `'already_sent'` or `'in_progress'` instead of double-sending. Failed deliveries mark `email_sent = false` and `email_dispatch_status = 'failed'` cleanly while keeping the saved report link active, and `POST /api/leads/retry-email` requires matching `{ shareId, email }` so third parties cannot probe emails or trigger unwanted dispatches. Email logs emit only masked 8-character `shareId` prefixes.
+   - `findPublicReportByShareId()` selects explicit allowlisted columns (`share_id, status, expires_at, created_at, sanitized_payload`)—never returning internal UUID `id` or joined `leads` columns—and enforces `404` (missing), `410` (`revoked`), and `410` (expired) states.
+4. **Social Preview PNG & Crawler-Readable Open Graph Metadata Strategy**:
+   - Because `apps/web` is a client-rendered Vite SPA, social link crawlers (`Slack`, `LinkedIn`, `X`, `Discord`) do not execute client React hydration when unfurling `/r/:shareId`.
+   - `apps/api` therefore provides two complementary routes: `GET /api/reports/:shareId/og.png` (pure-TypeScript `node:zlib` `1200x630` PNG generator using only aggregate counts, savings/spend totals, and `pricingAsOf`, backed by bounded `OgImageCache` with explicit `invalidateByShareId()`) and `GET /r/:shareId` on `apps/api` returning static crawler-readable HTML with dynamic `og:title`, `og:description`, `og:image`, and `twitter:card` metadata without PII, custom workload names, or internal DB IDs.
+   - All three public surfaces (`GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, and `GET /r/:shareId`) always check active/revoked/expired status first and send `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` plus `Pragma: no-cache` (with no `ETag`) so browsers, proxies, and CDNs cannot serve stale cached payloads or PNGs after a report expires or is revoked.
 
 ---
 
@@ -87,7 +95,7 @@ Simply adding standalone percentage discounts across model switching, routing, c
 - **HTTP Security & Body Caps**: `apps/api/src/app.ts` enables `helmet()` security headers, disables `x-powered-by`, enforces configurable `cors` origin allowlisting (`CORS_ORIGIN`), caps JSON payloads to `64kb`, and uses centralized error middleware (`apps/api/src/middleware/errorHandler.ts`) that converts malformed JSON, Zod errors, and `PricingValidationError`/`IntakeServiceError` exceptions into structured JSON without exposing stack traces or secret keys.
 - **Bounded Plain-English Intake (`POST /api/intake`)**:
   - `IntakeRequestSchema` caps descriptions at `<= 2,000` characters and rejects empty/blank strings (`400 VALIDATION_ERROR`).
-  - General `/api` traffic is bounded by `express-rate-limit` (`RATE_LIMIT_MAX_REQUESTS`, default `120` / 15 min) and `/api/intake` has a stricter dedicated limiter (`INTAKE_RATE_LIMIT_MAX_REQUESTS`, default `20` / 15 min).
+  - General `/api` traffic is bounded by `express-rate-limit` (`RATE_LIMIT_MAX_REQUESTS`, default `120` / 15 min), `/api/intake` has a stricter limiter (`INTAKE_RATE_LIMIT_MAX_REQUESTS`, default `20` / 15 min), and `/api/leads` enforces a dedicated lead-capture limiter (`LEAD_RATE_LIMIT_MAX_REQUESTS`, default `15` / 15 min).
   - External LLM calls use `AbortSignal.timeout(LLM_TIMEOUT_MS)` (default `15,000` ms), `temperature: 0`, and `max_tokens`/`maxOutputTokens` capped by `LLM_MAX_TOKENS` (default `1,200`).
   - `DailySpendTracker` acts as a **process-local estimated daily LLM budget/admission guard** backed by synchronous pre-dispatch reservations against `LLM_DAILY_SPEND_CAP_USD` (schema-capped `<= $5.00/day`), preventing concurrent requests from simultaneously reserving the same remaining budget.
   - Pre-call cost estimation (`estimateMaxCallCostUsd`) includes **both** `systemPrompt` and `userPrompt` token estimates plus `LLM_MAX_TOKENS`, priced via `resolveModelRateCeiling()`: if the configured `LLM_MODEL` is in `PRICING_CATALOG` with verified tiers, those catalog rates are used; if outside `PRICING_CATALOG` (including defaults `gpt-4o-mini`, `claude-haiku-4-5`, `gemini-2.5-flash`, or custom models) or above an unverified long-context cutoff, Meterline uses conservative fallback assumption rates (`$5.00/1M` input, `$25.00/1M` output) and surfaces a warning. These fallback rates are admission-control assumptions, **not** verified ceilings.
@@ -106,6 +114,6 @@ Simply adding standalone percentage discounts across model switching, routing, c
   - **`withheld_unverified_pricing` / `withheld_missing_distribution` (`savingsVerified: false`)**: Cost and savings are withheld (`needs_review_unverified_long_context` or `needs_review_missing_distribution`) when either a model exceeds a threshold whose long-context rates are not published (`threshold_unverified` on `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`), or `assumeUniformRequestLengths` is set to `false` without supplying `aboveThresholdRequestShare` (in which case threshold-sensitive candidates are also excluded from downgrade/routing recommendations).
 - **Additional Pricing Assumptions**: DeepSeek Peak vs. Off-Peak UTC windows and hidden reasoning/thinking token multipliers are documented in `PRICING_SOURCES.md` and `MODEL_TIERS.md` rather than modeled as per-request time-series logs.
 - **Scaling to 10,000 Reports/Day**:
-  - Move `public_reports` reads behind a CDN/edge cache with immutable `Cache-Control` headers by `shareId`.
-  - Pre-render or cache Open Graph PNGs in object storage (Supabase Storage / S3) instead of generating images per crawler hit.
-  - Replace in-memory rate-limit/spend counters with Redis (Upstash) across horizontal API replicas, and enqueue Resend emails via an async job queue.
+  - Keep revocation/expiry checks authoritative at origin (or invalidate CDN surrogate keys explicitly on revocation) rather than long-lived immutable public HTTP caches.
+  - Cache rendered Open Graph PNG bytes in Redis / object storage keyed by `(shareId, version)` with active status verified before returning signed/origin bytes.
+  - Replace in-memory rate-limit/spend counters with Redis (Upstash) across horizontal API replicas, and enqueue Resend emails via an async job queue while keeping the DB lease (`claim_lead_email_dispatch`) as the idempotency guard.
