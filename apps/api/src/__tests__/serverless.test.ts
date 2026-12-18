@@ -1,5 +1,9 @@
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import {
   analyzeWorkloads,
   PublicReportResponseSchema,
@@ -490,5 +494,74 @@ describe('Vercel Serverless API Handlers', () => {
       { pricingAsOf: '2026-12-16' },
     );
     expect(calcBaseBody.workloads).toHaveLength(1);
+  });
+
+  it('configures api/ as native ESM and emits ES module imports without CommonJS require()', () => {
+    const repoRoot = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../..',
+    );
+    const apiDir = resolve(repoRoot, 'api');
+
+    const apiPkg = JSON.parse(
+      readFileSync(resolve(apiDir, 'package.json'), 'utf8'),
+    ) as { type?: string; private?: boolean };
+    expect(apiPkg.type).toBe('module');
+    expect(apiPkg.private).toBe(true);
+
+    const apiTsconfigPath = resolve(apiDir, 'tsconfig.json');
+    const rawTsconfig = ts.readConfigFile(apiTsconfigPath, ts.sys.readFile);
+    expect(rawTsconfig.error).toBeUndefined();
+
+    const parsedConfig = ts.parseJsonConfigFileContent(
+      rawTsconfig.config,
+      ts.sys,
+      apiDir,
+    );
+    expect(parsedConfig.options.module).toBe(ts.ModuleKind.NodeNext);
+    expect(parsedConfig.options.moduleResolution).toBe(
+      ts.ModuleResolutionKind.NodeNext,
+    );
+
+    const emittedFiles = new Map<string, string>();
+    const host = ts.createCompilerHost(parsedConfig.options);
+    host.writeFile = (fileName, text) => {
+      emittedFiles.set(fileName.replace(/\\/g, '/'), text);
+    };
+
+    const program = ts.createProgram(
+      parsedConfig.fileNames,
+      parsedConfig.options,
+      host,
+    );
+    const emitResult = program.emit();
+    const diagnostics = ts
+      .getPreEmitDiagnostics(program)
+      .concat(emitResult.diagnostics);
+    expect(diagnostics).toHaveLength(0);
+
+    const expectedOutputs = [
+      'health.js',
+      'calculate.js',
+      'intake.js',
+      'leads.js',
+      'leads/retry-email.js',
+      'report.js',
+      'report-og.js',
+      'crawler-report.js',
+    ];
+
+    for (const relJs of expectedOutputs) {
+      const matchEntry = Array.from(emittedFiles.entries()).find(([filePath]) =>
+        filePath.endsWith(`/${relJs}`),
+      );
+      expect(matchEntry, `Expected emitted ESM file for ${relJs}`).toBeDefined();
+      const jsText = matchEntry![1];
+      expect(jsText).toContain('import ');
+      expect(jsText).toContain('export default ');
+      expect(jsText).not.toMatch(/\brequire\s*\(/);
+      expect(jsText).not.toContain('module.exports');
+      expect(jsText).not.toContain('exports.');
+    }
   });
 });
