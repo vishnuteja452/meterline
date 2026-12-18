@@ -46,8 +46,8 @@ Because `@meterline/shared` exports compiled files (`packages/shared/dist/index.
 > Every `<SUPPLIED FROM ...>` token below must be copied from the corresponding live cloud dashboard. Never commit real secrets.
 
 1. **Step 1 — Supabase Project & Migration:**
-   - Create Supabase project → open **SQL Editor** → run [supabase/migrations/001_init_meterline.sql](supabase/migrations/001_init_meterline.sql).
-   - Confirm `public.public_reports` & `public.leads` have **RLS enabled**, `uq_leads_email_report_hash` exists, and `create_or_reuse_lead_report` / `claim_lead_email_dispatch` grant `EXECUTE` only to `service_role`.
+   - Create Supabase project → open **SQL Editor** → run [supabase/migrations/001_init_meterline.sql](supabase/migrations/001_init_meterline.sql) followed by [supabase/migrations/002_revoke_rpc_anon_authenticated.sql](supabase/migrations/002_revoke_rpc_anon_authenticated.sql).
+   - Confirm `public.public_reports` & `public.leads` have **RLS enabled**, `uq_leads_email_report_hash` exists, and `create_or_reuse_lead_report` / `claim_lead_email_dispatch` grant `EXECUTE` only to `service_role` (revoked from `PUBLIC`, `anon`, and `authenticated`).
    - Record `<SUPABASE_URL>` and `<SUPABASE_SERVICE_ROLE_KEY>` from **Settings → API**.
 2. **Step 2 — Resend Domain & Sender Verification:**
    - Add your domain in **Resend → Domains**, publish `SPF`/`DKIM` DNS records, confirm status = **Verified**, and create `<RESEND_API_KEY>` (`re_...`) + `<RESEND_FROM_EMAIL>` (`Meterline Reports <reports@yourdomain.com>`).
