@@ -14,7 +14,8 @@
     "dev:api": "npm run dev --workspace=@meterline/api",
     "dev:web": "npm run dev --workspace=@meterline/web",
     "build": "npm run build --workspace=@meterline/shared && npm run build --workspace=@meterline/api && npm run build --workspace=@meterline/web",
-    "typecheck": "npm run typecheck --workspace=@meterline/shared && npm run typecheck --workspace=@meterline/api && npm run typecheck --workspace=@meterline/web",
+    "typecheck": "npm run typecheck --workspace=@meterline/shared && npm run typecheck --workspace=@meterline/api && npm run typecheck --workspace=@meterline/web && npm run typecheck:crawler",
+    "typecheck:crawler": "tsc -p tsconfig.crawler.json --noEmit",
     "test": "npm run test --workspace=@meterline/shared && npm run test --workspace=@meterline/api && npm run test --workspace=@meterline/web"
   },
   "engines": {

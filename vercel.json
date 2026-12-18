@@ -10,7 +10,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*([Ff]acebookexternalhit|[Ff]acebot|meta-externalagent|[Tt]witterbot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot|Slack-ImgProxy|[Dd]iscordbot|[Ww]hats[Aa]pp|[Tt]elegram[Bb]ot|[Aa]pplebot|[Ee]mbedly|[Pp]interest|[Ss]kype[Uu]ri[Pp]review|[Ii]framely|vkShare|bitlybot).*"
+          "value": ".*([Ff]acebookexternalhit|[Ff]acebot|meta-externalagent|[Tt]witterbot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot|Slack-ImgProxy|[Dd]iscordbot|[Ww]hats[Aa]pp|[Tt]elegram[Bb]ot|[Aa]pplebot|[Ee]mbedly|[Pp]interest|[Ss]kype[Uu]ri[Pp]review|[Mm]icrosoft[Pp]review|[Bb]luesky\\s+[Cc]ardyb|[Cc]ardyb|[Ii]framely|vkShare|bitlybot).*"
         }
       ],
       "destination": "/api/crawler-report?shareId=:shareId"

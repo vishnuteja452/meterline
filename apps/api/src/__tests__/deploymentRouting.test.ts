@@ -84,15 +84,25 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
     );
     expect(renderYaml).toContain('startCommand: npm run start --workspace=@meterline/api');
     expect(renderYaml).toContain('healthCheckPath: /health');
+
+    const rootPkg = readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8');
+    expect(rootPkg).toContain('typecheck:crawler');
+    const crawlerTsconfig = readFileSync(
+      resolve(REPO_ROOT, 'tsconfig.crawler.json'),
+      'utf8',
+    );
+    expect(crawlerTsconfig).toContain('api/**/*.ts');
   });
 
   it('routes human browsers on /r/:shareId to the React SPA and social crawlers to /api/crawler-report', () => {
     const vercelConfig = loadVercelConfig();
     const sharePath = '/r/AbCdEfGhIjKlMnOpQrStUvWx01234567';
 
-    // Human browsers must receive /index.html so React renders PublicReportPage
+    // Human browsers (including Edge and desktop Teams WebView clients) must receive /index.html
     const browserUAs = [
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Teams/1.4.00.32771 Chrome/85.0.4183.121 Electron/10.4.7 Safari/537.36',
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
       'Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0',
     ];
@@ -102,7 +112,7 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
       );
     }
 
-    // Social crawlers must be routed to backend OG metadata proxy
+    // Social crawlers (existing + Microsoft Teams + Bluesky/Cardyb) must be routed to backend OG metadata proxy
     const crawlerUAs = [
       'Twitterbot/1.0',
       'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
@@ -112,6 +122,10 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
       'TelegramBot (like TwitterBot)',
       'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
       'Mozilla/5.0 Applebot/0.1',
+      'Mozilla/5.0 (Windows NT 6.1; WOW64) SkypeUriPreview Preview/0.5',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko; compatible; MicrosoftPreview/2.0; +https://aka.ms/MicrosoftPreview)',
+      'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Bluesky Cardyb/1.1; +mailto:support@bsky.app) Chrome/120.0.0.0 Safari/537.36',
+      'Cardyb/1.0',
     ];
     for (const ua of crawlerUAs) {
       expect(resolveVercelDestination(sharePath, ua, vercelConfig)).toBe(
@@ -228,7 +242,7 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
     expect(headerLoop.status).toBe(502);
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    // 4. Rejects malformed share ID, malformed percent-encoding, and unconfigured backend URL
+    // 4. Rejects malformed share IDs, invalid characters, malformed percent-encoding, and unconfigured backend URL
     const badIdRes = await mod.handleCrawlerReportRequest(
       new Request('https://frontend.example/r/bad?shareId=bad'),
       {
@@ -237,6 +251,16 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
       },
     );
     expect(badIdRes.status).toBe(400);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const invalidCharIdRes = await mod.handleCrawlerReportRequest(
+      new Request('https://frontend.example/r/invalid!id_0123456789?shareId=invalid!id_0123456789'),
+      {
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        env: { PUBLIC_API_URL: 'https://api.example' },
+      },
+    );
+    expect(invalidCharIdRes.status).toBe(400);
     expect(fetchSpy).not.toHaveBeenCalled();
 
     const malformedEncodingRes = await mod.handleCrawlerReportRequest(

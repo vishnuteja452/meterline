@@ -11,10 +11,97 @@ const OptionalSecretSchema = z
     return trimmed && trimmed.length > 0 ? trimmed : undefined;
   });
 
+export function normalizeCorsOrigin(rawOrigin: string): string {
+  const trimmed = rawOrigin.trim();
+  if (trimmed.length === 0) {
+    throw new Error('CORS origin entry must not be empty.');
+  }
+  if (trimmed === '*') {
+    throw new Error('Wildcard "*" is not allowed in CORS_ORIGIN.');
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`Invalid CORS origin URL: "${trimmed}".`);
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(
+      `Unsupported CORS origin protocol "${parsed.protocol}" in "${trimmed}". Only http and https are allowed.`,
+    );
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('CORS origin must not contain credentials.');
+  }
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    throw new Error(
+      `CORS origin "${trimmed}" must be an origin without path, query, or fragment.`,
+    );
+  }
+
+  return parsed.origin;
+}
+
+export function tryNormalizeCorsOrigin(rawOrigin: string): string | null {
+  try {
+    return normalizeCorsOrigin(rawOrigin);
+  } catch {
+    return null;
+  }
+}
+
+export function parseCorsOrigins(corsOrigin: string): string[] {
+  const rawEntries = corsOrigin
+    .split(',')
+    .map((o) => o.trim())
+    .filter((o) => o.length > 0);
+
+  if (rawEntries.length === 0) {
+    throw new Error(
+      'CORS_ORIGIN must configure at least one valid HTTP(S) origin.',
+    );
+  }
+
+  return Array.from(new Set(rawEntries.map(normalizeCorsOrigin)));
+}
+
+export function isCorsOriginAllowed(
+  requestOrigin: string | undefined,
+  allowedOrigins: readonly string[],
+): boolean {
+  if (!requestOrigin) {
+    return true;
+  }
+  const normalizedRequestOrigin = tryNormalizeCorsOrigin(requestOrigin);
+  if (!normalizedRequestOrigin) {
+    return false;
+  }
+  return allowedOrigins.includes(normalizedRequestOrigin);
+}
+
 export const ApiEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5173'),
+  CORS_ORIGIN: z
+    .string()
+    .optional()
+    .transform((val, ctx) => {
+      const effective = val === undefined ? 'http://localhost:5173' : val;
+      try {
+        return parseCorsOrigins(effective).join(',');
+      } catch (err) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            err instanceof Error
+              ? err.message
+              : 'CORS_ORIGIN contains an invalid origin.',
+        });
+        return z.NEVER;
+      }
+    }),
   LLM_PROVIDER: LlmProviderTypeSchema.default('openai'),
   LLM_MODEL: z
     .string()
@@ -101,15 +188,4 @@ export function resolveLlmConfig(env: ApiEnvConfig): ResolvedLlmConfig {
     maxTokens: env.LLM_MAX_TOKENS,
     dailySpendCapUsd: env.LLM_DAILY_SPEND_CAP_USD,
   };
-}
-
-export function parseCorsOrigins(corsOrigin: string): string | string[] {
-  const origins = corsOrigin
-    .split(',')
-    .map((o) => o.trim())
-    .filter((o) => o.length > 0);
-  if (origins.length <= 1) {
-    return origins[0] ?? 'http://localhost:5173';
-  }
-  return origins;
 }

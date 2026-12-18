@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { HealthResponseSchema, SUPPORTED_PROVIDERS } from '@meterline/shared';
 import {
   type ApiEnvConfig,
+  isCorsOriginAllowed,
   parseApiEnv,
   parseCorsOrigins,
 } from './config/env.js';
@@ -120,6 +121,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
     },
   });
 
+  const allowedCorsOrigins = parseCorsOrigins(env.CORS_ORIGIN);
+
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -130,7 +133,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(helmet());
   app.use(
     cors({
-      origin: parseCorsOrigins(env.CORS_ORIGIN),
+      origin: (requestOrigin, callback) => {
+        callback(null, isCorsOriginAllowed(requestOrigin, allowedCorsOrigins));
+      },
       methods: ['GET', 'POST', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     }),
