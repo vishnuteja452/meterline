@@ -2,17 +2,19 @@
 
 Meterline helps developers, engineering leads, and AI product teams audit their monthly LLM API spend across major providers, extract structured workloads from plain English, and model realistic, non-double-counted savings from model switching, easy-traffic routing, prompt caching, Batch APIs, and Meterline's assumed 20% committed-capacity discount.
 
-> **Current Implementation & Release Status (2026-12-17):**  
-> - **Local Engineering Complete:** The shared 23-model verified pricing catalog & deterministic 5-step waterfall engine (`packages/shared`), Express backend (`apps/api`: `GET /health`, `POST /api/calculate`, `POST /api/intake`, `POST /api/leads`, `POST /api/leads/retry-email`, `GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, `GET /r/:shareId`), CORS normalization, Supabase SQL migration + RPCs (`supabase/migrations/001_init_meterline.sql`), Resend delivery + retry, responsive React + Recharts frontend (`apps/web`), GitHub Actions CI (`.github/workflows/ci.yml`), Vercel SPA + Teams/Bluesky/social crawler proxy (`vercel.json` + `api/crawler-report.ts` + `tsconfig.crawler.json`), and Render blueprint (`render.yaml`) are implemented and verified locally (`80` Vitest tests across `14` files).  
-> - **Cloud Deployment & Assignment Deliverables Outstanding:** Live Vercel/Render/Supabase/Resend cloud deployment, live screenshots, demo video, 3 genuine customer interviews (`0/3`), mobile Lighthouse verification on the live URL, and remaining multi-day commit/build-log cadence (`2/6` entries) are **not yet completed**.
+> **Current Implementation & Release Status (2026-12-18):**  
+> - **Local Engineering & CI Verified:** The shared 23-model verified pricing catalog & deterministic 5-step waterfall engine (`packages/shared`), Express backend (`apps/api`: `GET /health`, `POST /api/calculate`, `POST /api/intake`, `POST /api/leads`, `POST /api/leads/retry-email`, `GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, `GET /r/:shareId`), CORS normalization, Supabase SQL migration + RPCs (`supabase/migrations/001_init_meterline.sql`), Resend delivery + retry, responsive React + Recharts frontend (`apps/web`), GitHub Actions CI (`.github/workflows/ci.yml`), Vercel SPA + Teams/Bluesky/social crawler proxy (`vercel.json` + `api/crawler-report.ts` + `tsconfig.crawler.json`), and Render blueprint (`render.yaml`) are committed on public GitHub (`https://github.com/vishnuteja452/meterline`) with green CI (`Meterline CI` run `50324698085`) and `80/80` local Vitest tests passing across `14` files.  
+> - **Partial Live Deployment:** The **Vercel frontend is live** at `https://meterline-iota.vercel.app/` (`HTTP 200` verified; edge crawler routing active). **Backend, Database & Email remain blocked pending Render/Supabase/Resend dashboard authentication**, so live API calculations, persistence, email, and upstream OG previews are not yet connected.
+> - **Assignment Deliverables Outstanding:** Live Render + Supabase + Resend provisioning & Vercel env sync (`VITE_API_BASE_URL` / `PUBLIC_API_URL`), >= 3 live screenshots, demo video, 3 genuine customer interviews (`0/3`), mobile Lighthouse verification, and remaining multi-day commit/build-log cadence (`3/6` dates logged).
 
 ---
 
 ## Live Deployment, Screenshots & Demo Video
 
-- **Live Deployed URL:** `[PENDING DEPLOYMENT — Not yet deployed to Vercel/Render as of 2026-12-17]`
-- **Demo Video:** `[PENDING RECORDING — Placeholder for demo video link recorded against the live deployed URL]`
-- **Screenshots (minimum 3 from live deployed URL required before submission):**
+- **Live Frontend URL (Vercel):** https://meterline-iota.vercel.app/ *(Verified `HTTP 200` on `2026-12-18`; renders SPA cleanly, `api/crawler-report.ts` returns controlled `HTTP 503`/`400` pending backend `PUBLIC_API_URL`, client API calls await Render `VITE_API_BASE_URL`)*
+- **Live Backend API URL (Render):** `[PENDING DEPLOYMENT — Blocked awaiting Render, Supabase, and Resend dashboard sign-in]`
+- **Demo Video:** `[PENDING RECORDING — Placeholder for demo video link once end-to-end backend + frontend deployment is complete]`
+- **Screenshots (minimum 3 from live full-stack deployed URL required before submission):**
   1. `[PENDING LIVE DEPLOYMENT — Screenshot 1: Hero Landing, Plain-English Intake Drawer & Multi-Workload Builder]`
   2. `[PENDING LIVE DEPLOYMENT — Screenshot 2: Results Dashboard, Headline KPIs, Recharts Waterfall & Top-3 Alternatives]`
   3. `[PENDING LIVE DEPLOYMENT — Screenshot 3: Sanitized Public Report (/r/:shareId) & Responsive Mobile Viewport]`
