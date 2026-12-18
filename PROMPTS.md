@@ -1,6 +1,6 @@
-# Meterline — LLM Extraction Prompts & Validation Strategy
+# Meterline — LLM Extraction Prompts & Validation Strategy (`PROMPTS.md`)
 
-> **Scope rule:** Meterline uses an LLM in **one place only** (`POST /api/intake`) to extract structured workload candidates from a user's plain-English description. All model pricing lookups, quality-tier filtering, cost math, and non-double-counting waterfall savings live exclusively in deterministic TypeScript inside `packages/shared/`.
+> **Scope Rule:** Meterline uses an LLM in **one place only** (`POST /api/intake`) to extract structured workload candidates from a user's plain-English description. All model pricing lookups, quality-tier filtering, cost arithmetic, and sequential 5-step waterfall savings execute deterministically in TypeScript inside `packages/shared/src/engine/calculator.ts`.
 
 ---
 
@@ -8,9 +8,9 @@
 
 Source: [`apps/api/src/prompts/workloadIntakePrompt.ts`](apps/api/src/prompts/workloadIntakePrompt.ts)
 
-### System Prompt Template
+### System Prompt (`buildWorkloadIntakeSystemPrompt`)
 
-The backend dynamically injects the exact verified enum values (`SUPPORTED_PROVIDERS`, `TASK_TYPES`, `QUALITY_REQUIREMENTS`) and the verified `modelId` catalog list from `PRICING_CATALOG.models` at runtime:
+At runtime, the backend dynamically injects the exact verified enum values (`SUPPORTED_PROVIDERS`, `TASK_TYPES`, `QUALITY_REQUIREMENTS`) and all `23` verified catalog `modelId` + `displayName` entries from `PRICING_CATALOG.models`:
 
 ```text
 You are a structured data extraction assistant for Meterline, an LLM cost analysis tool.
@@ -31,7 +31,7 @@ Allowed qualityRequirements: must_stay_frontier, good_enough, cheapest_that_work
 
 Verified Meterline catalog models:
   - openai: "<modelId>" (<displayName>)
-  ... (all 23 verified models injected from PRICING_CATALOG.models)
+  ... (all 23 verified models injected dynamically from PRICING_CATALOG.models)
 
 Required JSON output shape:
 {
@@ -58,7 +58,7 @@ Required JSON output shape:
 }
 ```
 
-### User Prompt Wrapper
+### User Prompt (`buildWorkloadIntakeUserPrompt`)
 
 ```text
 Extract all LLM workloads described below using the strict JSON schema.
@@ -70,27 +70,29 @@ USER_WORKLOAD_DESCRIPTION:
 
 ---
 
-## 2. Raw & Normalized Zod Output Schemas
+## 2. Backend Provider Configuration, Validation & Rejection Behavior
 
-Source: [`packages/shared/src/schemas/intake.ts`](packages/shared/src/schemas/intake.ts)
+Sources: [`packages/shared/src/schemas/intake.ts`](packages/shared/src/schemas/intake.ts) · [`apps/api/src/services/llmIntakeService.ts`](apps/api/src/services/llmIntakeService.ts)
 
-1. **`LlmIntakeRawResultSchema`**:
-   - Validates `workloads` (`1..25` items) and `globalWarnings`.
-   - Every workload field (`name`, `provider`, `modelId`, `monthlyRequests`, `averageInputTokens`, `averageOutputTokens`, `taskType`, `qualityRequirement`, `repeatedPrefixShare`, `batchEligibleShare`, `aboveThresholdRequestShare`) is nullable so the model is never forced to guess missing values to satisfy schema validation.
-   - Numeric bounds enforce `monthlyRequests` (`0..1,000,000,000`), `averageInputTokens` (`0..2,000,000`), `averageOutputTokens` (`0..500,000`), and share ratios (`0..1`).
-   - Provenance arrays track `missingFields`, `inferredFields`, `uncertainFields` (`{ field, reason }`), and `assumptions`.
-
-2. **Deterministic Backend Reconciliation (`validateAndNormalizeIntakeOutput`)**:
-   - Parses raw text strictly with `JSON.parse`; non-JSON responses fail immediately with `502 LLM_MALFORMED_JSON`.
-   - Validates parsed JSON with `LlmIntakeRawResultSchema.safeParse`; schema errors fail with `502 LLM_INVALID_OUTPUT`.
-   - Verifies any extracted `modelId` against `PRICING_CATALOG.models`: unverified or conflicting `modelId` values are cleared to `null`, added to `missingFields`, and annotated in `uncertainFields` instead of silently passing through unverified models.
-   - Ensures every required workload field that is `null` appears in `missingFields`, even if the LLM forgot to include it.
-   - Computes `readyForCalculation` deterministically using `WorkloadLineInputSchema.safeParse` and returns `IntakeResponseSchema` (`reviewRequired: true`).
+1. **Provider Request Formatting (`createHttpLlmProviderCaller`):**
+   - **OpenAI:** `POST https://api.openai.com/v1/chat/completions` with `temperature: 0`, `max_tokens`, and `response_format: { type: 'json_object' }`.
+   - **Anthropic:** `POST https://api.anthropic.com/v1/messages` (`anthropic-version: 2023-06-01`) with `temperature: 0`, `max_tokens`, `system`, and JSON-strict prompt instructions.
+   - **Gemini:** `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` (`x-goog-api-key` header) with `generationConfig: { temperature: 0, maxOutputTokens, responseMimeType: 'application/json' }`.
+   - Every upstream request enforces `AbortSignal.timeout(LLM_TIMEOUT_MS)` (`504 LLM_TIMEOUT`), maps provider 429s to `429 LLM_RATE_LIMITED`, and falls back cleanly when unconfigured (`503 LLM_NOT_CONFIGURED`).
+2. **Strict Schema Validation (`LlmIntakeRawResultSchema`):**
+   - Enforces `1..25` workloads and bounded numeric limits (`monthlyRequests` `0..1,000,000,000`, `averageInputTokens` `0..2,000,000`, `averageOutputTokens` `0..500,000`, ratio fields `0..1`).
+   - Non-JSON output fails immediately with `502 LLM_MALFORMED_JSON`; schema violations fail with `502 LLM_INVALID_OUTPUT`.
+3. **Unknown / Conflicting Model Handling & Readiness Guard (`reconcileExtractedItem` & `validateAndNormalizeIntakeOutput`):**
+   - Extracted `modelId` values not matching an exact entry in `PRICING_CATALOG.models` (or conflicting with an extracted `provider`, such as `provider: "openai"` + `modelId: "claude-opus-5-5"`) are **cleared to `null`**, added to `missingFields`, annotated in `uncertainFields` + `assumptions`, and never allowed to pass silently into pricing math.
+   - Any `null` value across `REQUIRED_INTAKE_FIELDS` is deterministically backfilled into `missingFields`, even if omitted by the LLM.
+   - **`readyForCalculation` Rule:** A draft is marked `readyForCalculation: true` **only** if `buildReadyWorkloadCandidate(draft).success === true`, `missingFields.length === 0`, **and** `uncertainFields` contains no entry for `modelId` (even when `modelId` matches a catalog entry). Every `/api/intake` response forces `reviewRequired: true` so users review and edit drafts in the UI before calling `POST /api/calculate`.
+4. **Prompt Token Cost Admission Guard (`DailySpendTracker`):**
+   - Before dispatch, `estimateMaxCallCostUsd()` estimates approximate pre-call spend from **both** `systemPrompt` and `userPrompt` lengths plus `LLM_MAX_TOKENS`, reserving synchronously against `LLM_DAILY_SPEND_CAP_USD` (`<= $5.00/day`). This is an in-memory admission-control guard (not a live provider billing cap).
 
 ---
 
-## 3. Why It Is Designed This Way & Failure Cases Addressed
+## 3. Prompt Design Decisions & Verification Scope
 
-- **Why strict `null` + backend `missingFields` reconciliation instead of optional/default values:** Early prompt-only designs risk two common failure modes: (a) the LLM invents plausible numbers (e.g., assuming `1,000` input tokens or `0.5` cacheable prefix for "long system prompt"), or (b) the LLM sets `averageOutputTokens: null` while returning `missingFields: []`. Keeping every extracted field nullable and deterministically backfilling `missingFields` in code guarantees missing values remain visible for user review before `POST /api/calculate` runs.
-- **Why catalog `modelId` allowlisting in the prompt + backend reconciliation:** Users often mention informal names (e.g., `"GPT-6 Astra"` or `"Claude Haiku"`). Injecting exact catalog IDs reduces mismatches, and post-parse verification guarantees an unrecognized `modelId` can never reach the cost engine silently.
-- **Why JSON mode (`response_format: json_object` / `responseMimeType: application/json`) + `temperature: 0`:** Minimizes formatting drift while letting our backend Zod validator + Express error handler fall back cleanly (`503 LLM_NOT_CONFIGURED`, `504 LLM_TIMEOUT`, `502 LLM_MALFORMED_JSON` / `LLM_INVALID_OUTPUT`, `429 DAILY_BUDGET_EXCEEDED` / `INTAKE_RATE_LIMITED`) so the manual form always works.
+- **Why strict nullable fields instead of default numeric values:** Prevents an LLM from fabricating plausible defaults (e.g., `1,000` tokens or `0.5` cache share) when users write vague phrases such as `"long system prompt"`.
+- **Why dynamic `modelId` injection + post-parse catalog lookup:** Reduces informal naming drift (`"GPT-6 Astra"`), while backend reconciliation guarantees unverified model identifiers cannot trigger cost calculations.
+- **Verification Scope Disclosure:** Prompt structure, strict JSON failures, invalid schemas, unknown/conflicting model clearing, `uncertainFields` readiness blocking, and provider HTTP parsing are verified via mocked Vitest suites (`apps/api/src/__tests__/intake.test.ts` — `12` tests). Live extraction accuracy across external OpenAI/Anthropic/Gemini accounts has not been evaluated against live API keys.
