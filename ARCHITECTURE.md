@@ -6,14 +6,14 @@
 flowchart LR
   User["Visitor Browser (React + Vite + Tailwind + Recharts)"]
   Shared["@meterline/shared (Zod Schemas, Verified Pricing Catalog, Deterministic Waterfall Engine)"]
-  API["@meterline/api (Express + Helmet + Rate Limit + Zod Validation)"]
+  API["Vercel Functions (api/*.ts -> @meterline/api/serverless; Node.js 26 Fluid Compute)"]
   LLM["External LLM Provider (Plain-English Intake Extraction Only)"]
   DB["Supabase PostgreSQL (Leads & Sanitized Public Reports)"]
   Email["Resend Transactional Email (Report Links)"]
 
   User -- "Shared Zod Validation & Catalog UI" --> Shared
-  User -- "POST /api/intake (plain English)" --> API
-  API -- "Bounded Prompt + JSON Schema (apps/api)" --> LLM
+  User -- "Same-Origin /api/* Requests" --> API
+  API -- "Bounded Prompt + JSON Schema" --> LLM
   API -- "POST /api/calculate & Server Recompute" --> Shared
   API -- "POST /api/leads & GET /api/reports/:shareId" --> DB
   API -- "Send Report Link (Backend-Only)" --> Email
@@ -38,22 +38,26 @@ flowchart LR
    - `findPublicReportByShareId()` selects explicit allowlisted columns (`share_id, status, expires_at, created_at, sanitized_payload`)—never returning internal UUID `id` or joined `leads` columns—and enforces `404` (missing), `410` (`revoked`), and `410` (expired) states.
 4. **Social Preview PNG & Crawler-Readable Open Graph Metadata Strategy**:
    - Because `apps/web` is a client-rendered Vite SPA, social link crawlers (`Slack`, `LinkedIn`, `X`, `Discord`, `WhatsApp`, `Telegram`, `Meta`, Microsoft Teams `MicrosoftPreview`/`SkypeUriPreview`, Bluesky `Cardyb`) do not execute client React hydration when unfurling `/r/:shareId`.
-   - `vercel.json` pairs with `api/crawler-report.ts`: standard browser `User-Agent` requests on `/r/:shareId` fall through to the SPA catch-all (`/index.html`), while social crawler `User-Agent` requests rewrite to `/api/crawler-report?shareId=:shareId`, which reads `PUBLIC_API_URL` (falling back to `VITE_API_BASE_URL`), checks for host/header loops (`x-meterline-crawler-proxy`), rejects `3xx` redirects, and streams Render's backend `GET /r/:shareId` Open Graph HTML cleanly.
-   - `apps/api` provides `GET /api/reports/:shareId/og.png` (pure-TypeScript `node:zlib` `1200x630` PNG generator using only aggregate counts, savings/spend totals, and `pricingAsOf`, backed by bounded `OgImageCache` with explicit `invalidateByShareId()`) and `GET /r/:shareId` returning dynamic `og:title`, `og:description`, `og:image`, and `twitter:card` metadata without PII, custom workload names, or internal DB IDs.
-   - All three public surfaces (`GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, and `GET /r/:shareId`) always check active/revoked/expired status first and send `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` plus `Pragma: no-cache` (with `app.disable('etag')`) so browsers, proxies, and CDNs cannot serve stale cached payloads or PNGs after a report expires or is revoked.
+   - `vercel.json` pairs with `api/crawler-report.ts`: standard browser `User-Agent` requests on `/r/:shareId` fall through to the SPA catch-all (`/index.html`), while social crawler `User-Agent` requests rewrite to `/api/crawler-report?shareId=:shareId`, which resolves the public report directly via `@meterline/api/serverless` against Supabase with zero cross-service HTTP hop (falling back to external `PUBLIC_API_URL` proxying only when Supabase is unconfigured).
+   - `api/report-og.ts` serves `GET /api/reports/:shareId/og.png` (pure-TypeScript `node:zlib` `1200x630` PNG generator using only aggregate counts, savings/spend totals, and `pricingAsOf`, backed by per-instance `OgImageCache` with explicit `invalidateByShareId()`) and `api/crawler-report.ts` renders dynamic `og:title`, `og:description`, `og:image`, and `twitter:card` metadata without PII, custom workload names, or internal DB IDs.
+   - All three public surfaces (`GET /api/reports/:shareId`, `GET /api/reports/:shareId/og.png`, and crawler `GET /r/:shareId`) always check Supabase active/revoked/expired status first and send `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` plus `Pragma: no-cache` so browsers, proxies, and CDNs cannot serve stale cached payloads or PNGs after a report expires or is revoked.
 
 ---
 
-## 3. Frontend Architecture, State & Stack Justification
+## 3. Frontend & Serverless Architecture, State & Stack Justification
 - **React + TypeScript + Vite + Tailwind CSS + Recharts (`apps/web`)**:
   - `src/hooks/useMeterlineApp.ts`: Central React hook managing workload lines, calculation assumptions, view switching (`builder` <-> `results`) without losing form state, in-flight submission guards (`useRef` mutexes prevent duplicate `POST /api/calculate` or `POST /api/intake` submissions), and API error recovery.
   - `src/lib/storage.ts`: Versioned `localStorage` persistence (`meterline.workloads.v1`) validated with Zod on save and restore; corrupt or outdated stored payloads are discarded safely with a user recovery banner. Only workload inputs and calculation assumptions are persisted (never API keys, secrets, or lead PII).
   - `src/lib/validation.ts`: Reuses `WorkloadLineInputSchema`, `OptimizationAssumptionsSchema`, `PricingAsOfDateSchema`, and `PRICING_CATALOG` (`getModelsByProvider`, `getModelById`) from `@meterline/shared` for immediate field-level validation without silently substituting invalid entries.
-  - `src/services/apiClient.ts`: Centralized HTTP client reading `VITE_API_BASE_URL` (default `http://localhost:4000`), validating outgoing payloads (`CalculateApiRequestSchema`, `IntakeRequestSchema`) and incoming API responses (`CostCalculationResultSchema`, `IntakeResponseSchema`).
+  - `src/services/apiClient.ts`: Centralized HTTP client using same-origin `/api/*` relative paths in production builds (`import.meta.env.DEV ? 'http://localhost:4000' : ''` unless `VITE_API_BASE_URL` is explicitly overridden), eliminating any `localhost:4000` fallback from deployed bundles while validating outgoing payloads and incoming API responses with Zod.
   - `src/features/`: Modular `landing/`, `intake/`, `workloads/`, `results/`, and `reports/` components including 3 Recharts visualizations (`ResultsCharts.tsx`), per-workload Top-3 alternatives (`WorkloadResultCard.tsx`), savings-threshold banners (`>$1,000/mo` vs `<$50/mo` with a `"Tell me when prices drop for my stack"` placeholder CTA), lead capture (`LeadCaptureCard.tsx`), and sanitized public report view (`PublicReportPage.tsx`).
   - **Why calculation logic stays on the backend**: Keeping `analyzeWorkloads()` strictly behind `POST /api/calculate` (while sharing only read-only catalog rates and Zod schemas in the browser) guarantees single-source arithmetic, consistent pricing-date audits, zero LLM math, and identical API behavior across web UI and automated tests.
-- **npm Workspaces Monorepo (`packages/shared`, `apps/api`, `apps/web`)**: Guarantees identical Zod validation schemas, pricing rates, and deterministic math on both client and server without duplicating business logic.
-- **Node.js + Express + TypeScript (`apps/api`)**: Straightforward hosting with explicit middleware control (`helmet`, `cors`, payload size caps, per-IP rate limiting, and estimated daily LLM admission guards).
+- **npm Workspaces Monorepo (`packages/shared`, `apps/api`, `apps/web`) + Root Vercel Functions (`api/*.ts`)**: Guarantees identical Zod validation schemas, pricing rates, and deterministic math across shared calculation helpers, local Express dev (`apps/api/src/app.ts`), and production Node.js 26 Vercel Functions (`api/*.ts` -> `apps/api/src/serverless.ts`) without duplicating business logic.
+- **Vercel Serverless Compatibility, Limits & Cold-Start Considerations**:
+  - **Runtime:** Node.js 26.x on Fluid Compute (`api/*.ts` handlers use Node `IncomingMessage`/`ServerResponse` directly rather than Edge Runtime).
+  - **Body & Execution Caps:** Vercel caps HTTP bodies at `4.5 MB` globally; Meterline enforces a strict `64 KB` JSON limit (`413 PAYLOAD_TOO_LARGE`) handling both pre-parsed `VercelRequest.body` getters and raw streams. Function `maxDuration` is configured to `30s` (`vercel.json`) inside Hobby's `300s` limit and safely above `LLM_TIMEOUT_MS` (`15s`).
+  - **Database Connections:** `@supabase/supabase-js` runs statelessly over HTTPS/PostgREST (`persistSession: false`, `autoRefreshToken: false`), avoiding persistent Postgres TCP socket exhaustion across serverless invocations.
+  - **Process-Local State Across Cold Starts:** `InMemoryFixedWindowLimiter`, `DailySpendTracker`, and `OgImageCache` persist only across warm invocations on the same Fluid Compute instance; across cold starts or distinct instances, burst limits and daily LLM admission budgets reset cleanly (external shared store such as Redis is required for strict global enforcement at scale).
 
 ---
 

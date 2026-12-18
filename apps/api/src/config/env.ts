@@ -166,10 +166,76 @@ export interface ResolvedLlmConfig {
   dailySpendCapUsd: number;
 }
 
+function normalizeVercelHostOrigin(rawHost: string | undefined): string | null {
+  if (!rawHost || rawHost.trim().length === 0) {
+    return null;
+  }
+  const stripped = rawHost
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  return tryNormalizeCorsOrigin(`https://${stripped}`);
+}
+
+export function resolveVercelOriginDefaults(
+  rawEnv: Record<string, string | undefined>,
+): {
+  isVercel: boolean;
+  appOrigin: string;
+  apiOrigin: string;
+  corsOrigins: string;
+} {
+  const productionOrigin = normalizeVercelHostOrigin(
+    rawEnv.VERCEL_PROJECT_PRODUCTION_URL,
+  );
+  const deploymentOrigin = normalizeVercelHostOrigin(rawEnv.VERCEL_URL);
+  const isVercel =
+    rawEnv.VERCEL === '1' || Boolean(productionOrigin || deploymentOrigin);
+
+  if (!isVercel) {
+    return {
+      isVercel: false,
+      appOrigin: 'http://localhost:5173',
+      apiOrigin: 'http://localhost:4000',
+      corsOrigins: 'http://localhost:5173',
+    };
+  }
+
+  const primaryOrigin =
+    productionOrigin ?? deploymentOrigin ?? 'https://localhost.invalid';
+  const origins = Array.from(
+    new Set(
+      [productionOrigin, deploymentOrigin].filter(
+        (origin): origin is string => Boolean(origin),
+      ),
+    ),
+  );
+
+  return {
+    isVercel: true,
+    appOrigin: primaryOrigin,
+    apiOrigin: primaryOrigin,
+    corsOrigins: origins.length > 0 ? origins.join(',') : primaryOrigin,
+  };
+}
+
 export function parseApiEnv(
   rawEnv: Record<string, string | undefined> = process.env,
 ): ApiEnvConfig {
-  return ApiEnvSchema.parse(rawEnv);
+  const defaults = resolveVercelOriginDefaults(rawEnv);
+  const effectiveEnv: Record<string, string | undefined> = {
+    ...rawEnv,
+    ...(rawEnv.CORS_ORIGIN === undefined
+      ? { CORS_ORIGIN: defaults.corsOrigins }
+      : {}),
+    ...(rawEnv.PUBLIC_APP_URL === undefined
+      ? { PUBLIC_APP_URL: defaults.appOrigin }
+      : {}),
+    ...(rawEnv.PUBLIC_API_URL === undefined
+      ? { PUBLIC_API_URL: defaults.apiOrigin }
+      : {}),
+  };
+  return ApiEnvSchema.parse(effectiveEnv);
 }
 
 export function resolveLlmConfig(env: ApiEnvConfig): ResolvedLlmConfig {

@@ -1,3 +1,7 @@
+import {
+  type VercelServerlessDeps,
+  renderCrawlerMetadataDirectly,
+} from '@meterline/api/serverless';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const SHARE_ID_REGEX = /^[A-Za-z0-9_-]{16,64}$/;
@@ -20,7 +24,11 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function renderSafeFallbackHtml(status: number, title: string, message: string): Response {
+function renderSafeFallbackHtml(
+  status: number,
+  title: string,
+  message: string,
+): Response {
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -45,11 +53,16 @@ function renderSafeFallbackHtml(status: number, title: string, message: string):
 export interface CrawlerProxyDependencies {
   fetchImpl?: typeof fetch;
   env?: Record<string, string | undefined>;
+  reportRepository?: VercelServerlessDeps['reportRepository'];
+  ogCache?: VercelServerlessDeps['ogCache'];
+  now?: VercelServerlessDeps['now'];
 }
 
 /**
- * Proxies social crawler requests for `/r/:shareId` from Vercel to the backend Render
- * Open Graph HTML route (`GET /r/:shareId`) without hardcoded URLs, private PII, or loops.
+ * Serves dynamic Open Graph HTML metadata for social/chat crawlers requesting `/r/:shareId`.
+ * When Supabase credentials are configured in Vercel Functions, resolves the public report
+ * directly without a network round-trip. Falls back to external `PUBLIC_API_URL` proxying only
+ * when configured for a distinct backend origin.
  */
 export async function handleCrawlerReportRequest(
   request: Request,
@@ -90,12 +103,41 @@ export async function handleCrawlerReportRequest(
     );
   }
 
+  const incomingHost =
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    requestUrl.host;
+  const incomingProto =
+    request.headers.get('x-forwarded-proto') ||
+    requestUrl.protocol.replace(':', '') ||
+    'https';
+  const requestOrigin = incomingHost
+    ? `${incomingProto}://${incomingHost}`
+    : requestUrl.origin;
+
+  const directResult = await renderCrawlerMetadataDirectly(
+    shareId,
+    requestOrigin,
+    {
+      rawEnv: env,
+      reportRepository: deps.reportRepository,
+      ogCache: deps.ogCache,
+      now: deps.now,
+    },
+  );
+  if (directResult.handled) {
+    return new Response(directResult.html, {
+      status: directResult.status,
+      headers: nonCacheableHtmlHeaders(),
+    });
+  }
+
   const rawApiBase = (env.PUBLIC_API_URL || env.VITE_API_BASE_URL || '').trim();
   if (!rawApiBase) {
     return renderSafeFallbackHtml(
       503,
       'Metadata Unavailable',
-      'Backend API origin is not configured for Open Graph metadata.',
+      'Public report storage is not configured for Open Graph metadata.',
     );
   }
 
@@ -111,10 +153,7 @@ export async function handleCrawlerReportRequest(
     );
   }
 
-  if (
-    upstreamUrl.protocol !== 'https:' &&
-    upstreamUrl.protocol !== 'http:'
-  ) {
+  if (upstreamUrl.protocol !== 'https:' && upstreamUrl.protocol !== 'http:') {
     return renderSafeFallbackHtml(
       502,
       'Configuration Error',
@@ -122,15 +161,14 @@ export async function handleCrawlerReportRequest(
     );
   }
 
-  const incomingHost =
-    request.headers.get('x-forwarded-host') ||
-    request.headers.get('host') ||
-    requestUrl.host;
-  if (incomingHost && upstreamUrl.host.toLowerCase() === incomingHost.toLowerCase()) {
+  if (
+    incomingHost &&
+    upstreamUrl.host.toLowerCase() === incomingHost.toLowerCase()
+  ) {
     return renderSafeFallbackHtml(
       502,
       'Configuration Error',
-      'PUBLIC_API_URL must point to the backend API service, not the frontend origin.',
+      'External proxy cannot forward to the same host without Supabase credentials configured.',
     );
   }
 
@@ -163,7 +201,7 @@ export async function handleCrawlerReportRequest(
     return renderSafeFallbackHtml(
       502,
       'Metadata Unavailable',
-      'Unable to load shared report metadata from the backend service.',
+      'Unable to load shared report metadata.',
     );
   }
 }

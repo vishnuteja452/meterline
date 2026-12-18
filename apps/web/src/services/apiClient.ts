@@ -43,12 +43,26 @@ export class ApiClientError extends Error {
   }
 }
 
-function getApiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL;
+export function resolveApiBaseUrl(
+  configured: unknown,
+  isDev: boolean,
+  devFallbackUrl = '',
+): string {
   if (typeof configured === 'string' && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, '');
   }
-  return 'http://localhost:4000';
+  return isDev ? devFallbackUrl : '';
+}
+
+export function getApiBaseUrl(): string {
+  if (import.meta.env.DEV) {
+    return resolveApiBaseUrl(
+      import.meta.env.VITE_API_BASE_URL,
+      true,
+      'http://localhost:4000',
+    );
+  }
+  return resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL, false);
 }
 
 interface RawApiErrorEnvelope {

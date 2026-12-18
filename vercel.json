@@ -1,9 +1,26 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build --workspace=@meterline/shared && npm run build --workspace=@meterline/web",
+  "buildCommand": "npm run build --workspace=@meterline/shared && npm run build --workspace=@meterline/api && npm run build --workspace=@meterline/web",
   "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/**/*.ts": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
+    {
+      "source": "/health",
+      "destination": "/api/health"
+    },
+    {
+      "source": "/api/reports/:shareId/og.png",
+      "destination": "/api/report-og?shareId=:shareId"
+    },
+    {
+      "source": "/api/reports/:shareId",
+      "destination": "/api/report?shareId=:shareId"
+    },
     {
       "source": "/r/:shareId",
       "has": [
@@ -16,7 +33,7 @@
       "destination": "/api/crawler-report?shareId=:shareId"
     },
     {
-      "source": "/((?!api/|assets/|.*\\..*).*)",
+      "source": "/((?!api/|health$|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

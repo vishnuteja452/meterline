@@ -33,8 +33,30 @@ function resolveVercelDestination(
   userAgent: string,
   config: VercelConfigFile,
 ): string {
-  const crawlerRule = config.rewrites[0]!;
-  const spaRule = config.rewrites[1]!;
+  const crawlerRule = config.rewrites.find((r) => r.source === '/r/:shareId')!;
+  const spaRule = config.rewrites[config.rewrites.length - 1]!;
+
+  for (const rule of config.rewrites) {
+    if (!rule.has && rule !== spaRule) {
+      if (rule.source === pathname) {
+        return rule.destination;
+      }
+      if (
+        rule.source === '/api/reports/:shareId/og.png' &&
+        /^\/api\/reports\/([^/]+)\/og\.png$/.test(pathname)
+      ) {
+        const shareId = /^\/api\/reports\/([^/]+)\/og\.png$/.exec(pathname)![1]!;
+        return `/api/report-og?shareId=${shareId}`;
+      }
+      if (
+        rule.source === '/api/reports/:shareId' &&
+        /^\/api\/reports\/([^/]+)$/.test(pathname)
+      ) {
+        const shareId = /^\/api\/reports\/([^/]+)$/.exec(pathname)![1]!;
+        return `/api/report?shareId=${shareId}`;
+      }
+    }
+  }
 
   const shareMatch = /^\/r\/([^/]+)$/.exec(pathname);
   if (shareMatch && crawlerRule.has?.[0]) {
@@ -44,7 +66,7 @@ function resolveVercelDestination(
     }
   }
 
-  // Extract regex inside `/((?!api/|assets/|.*\..*).*)`
+  // Extract regex inside `/((?!api/|health$|assets/|.*\..*).*)`
   const spaRegexMatch = /^\/\((.*)\)$/.exec(spaRule.source);
   if (spaRegexMatch?.[1]) {
     const innerRegex = new RegExp(`^/${spaRegexMatch[1]}$`);
@@ -56,8 +78,8 @@ function resolveVercelDestination(
   return pathname;
 }
 
-describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () => {
-  it('validates CI workflow, Vercel monorepo build, and Render blueprint build/start consistency', () => {
+describe('Vercel-Only Deployment Configuration & Social Crawler Routing', () => {
+  it('validates CI workflow and Vercel-only monorepo build & function configuration', () => {
     const ciYml = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/ci.yml'),
       'utf8',
@@ -70,20 +92,15 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
     const vercelConfig = loadVercelConfig();
     expect(vercelConfig.installCommand).toBe('npm ci');
     expect(vercelConfig.buildCommand).toContain('--workspace=@meterline/shared');
+    expect(vercelConfig.buildCommand).toContain('--workspace=@meterline/api');
     expect(vercelConfig.buildCommand).toContain('--workspace=@meterline/web');
     expect(vercelConfig.buildCommand.indexOf('@meterline/shared')).toBeLessThan(
+      vercelConfig.buildCommand.indexOf('@meterline/api'),
+    );
+    expect(vercelConfig.buildCommand.indexOf('@meterline/api')).toBeLessThan(
       vercelConfig.buildCommand.indexOf('@meterline/web'),
     );
     expect(vercelConfig.outputDirectory).toBe('apps/web/dist');
-
-    const renderYaml = readFileSync(resolve(REPO_ROOT, 'render.yaml'), 'utf8');
-    expect(renderYaml).toContain('--workspace=@meterline/shared');
-    expect(renderYaml).toContain('--workspace=@meterline/api');
-    expect(renderYaml.indexOf('@meterline/shared')).toBeLessThan(
-      renderYaml.indexOf('@meterline/api'),
-    );
-    expect(renderYaml).toContain('startCommand: npm run start --workspace=@meterline/api');
-    expect(renderYaml).toContain('healthCheckPath: /health');
 
     const rootPkg = readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8');
     expect(rootPkg).toContain('typecheck:crawler');
@@ -133,10 +150,43 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
       );
     }
 
-    // Static assets & serverless proxy function must not be swallowed by SPA catch-all
+    // Static assets & all Vercel serverless API/health routes must not be swallowed by SPA catch-all
     expect(
       resolveVercelDestination('/assets/index-123.js', browserUAs[0]!, vercelConfig),
     ).toBe('/assets/index-123.js');
+    expect(
+      resolveVercelDestination('/health', browserUAs[0]!, vercelConfig),
+    ).toBe('/api/health');
+    expect(
+      resolveVercelDestination('/api/calculate', browserUAs[0]!, vercelConfig),
+    ).toBe('/api/calculate');
+    expect(
+      resolveVercelDestination('/api/intake', browserUAs[0]!, vercelConfig),
+    ).toBe('/api/intake');
+    expect(
+      resolveVercelDestination('/api/leads', browserUAs[0]!, vercelConfig),
+    ).toBe('/api/leads');
+    expect(
+      resolveVercelDestination(
+        '/api/leads/retry-email',
+        browserUAs[0]!,
+        vercelConfig,
+      ),
+    ).toBe('/api/leads/retry-email');
+    expect(
+      resolveVercelDestination(
+        '/api/reports/AbCdEfGhIjKlMnOpQrStUvWx01234567',
+        browserUAs[0]!,
+        vercelConfig,
+      ),
+    ).toBe('/api/report?shareId=AbCdEfGhIjKlMnOpQrStUvWx01234567');
+    expect(
+      resolveVercelDestination(
+        '/api/reports/AbCdEfGhIjKlMnOpQrStUvWx01234567/og.png',
+        browserUAs[0]!,
+        vercelConfig,
+      ),
+    ).toBe('/api/report-og?shareId=AbCdEfGhIjKlMnOpQrStUvWx01234567');
     expect(
       resolveVercelDestination(
         '/api/crawler-report',
@@ -144,6 +194,112 @@ describe('Phase 6A — Deployment Configuration & Social Crawler Routing', () =>
         vercelConfig,
       ),
     ).toBe('/api/crawler-report');
+  });
+
+  it('serves crawler metadata directly from repository on Vercel without same-host loop', async () => {
+    const { analyzeWorkloads } = await import('@meterline/shared');
+    const { buildSanitizedPublicReportPayload } = await import(
+      '../services/reportSanitizer.js'
+    );
+    const crawlerModulePath = pathToFileURL(
+      resolve(REPO_ROOT, 'api/crawler-report.ts'),
+    ).href;
+    const mod = (await import(crawlerModulePath)) as {
+      handleCrawlerReportRequest: (
+        request: Request,
+        deps?: {
+          fetchImpl?: typeof fetch;
+          env?: Record<string, string | undefined>;
+          reportRepository?: unknown;
+          now?: () => Date;
+        },
+      ) => Promise<Response>;
+    };
+
+    const calc = analyzeWorkloads(
+      [
+        {
+          id: 'w-secret',
+          name: 'Private Crawler Secret Workload',
+          provider: 'openai',
+          modelId: 'gpt-6.3-astra',
+          monthlyRequests: 50_000,
+          averageInputTokens: 1_000,
+          averageOutputTokens: 300,
+          taskType: 'chat',
+          qualityRequirement: 'good_enough',
+          repeatedPrefixShare: 0.2,
+          batchEligibleShare: 0.2,
+        },
+      ],
+      { pricingAsOf: '2026-12-16' },
+    );
+    const sanitized = buildSanitizedPublicReportPayload(calc);
+    const shareId = 'ShareReportId_0123456789ABCDEFGH';
+    let reportStatus: 'active' | 'revoked' = 'active';
+    const fetchSpy = vi.fn();
+
+    const repo = {
+      isConfigured: () => true,
+      createOrReuseLeadAndPublicReport: vi.fn(),
+      claimLeadEmailDispatch: vi.fn(),
+      findLeadForRetry: vi.fn(),
+      markLeadEmailResult: vi.fn(),
+      findPublicReportByShareId: async (id: string) =>
+        id === shareId
+          ? {
+              shareId,
+              status: reportStatus,
+              createdAt: '2026-12-18T00:00:00.000Z',
+              expiresAt: '2027-03-18T00:00:00.000Z',
+              payload: sanitized,
+            }
+          : null,
+    };
+
+    const activeRes = await mod.handleCrawlerReportRequest(
+      new Request(`https://meterline-iota.vercel.app/r/${shareId}?shareId=${shareId}`, {
+        headers: {
+          host: 'meterline-iota.vercel.app',
+          'x-forwarded-proto': 'https',
+          'user-agent': 'Slackbot-LinkExpanding 1.0',
+        },
+      }),
+      {
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        env: {},
+        reportRepository: repo,
+        now: () => new Date('2026-12-18T12:00:00.000Z'),
+      },
+    );
+
+    expect(activeRes.status).toBe(200);
+    expect(activeRes.headers.get('cache-control')).toContain('no-store');
+    const activeHtml = await activeRes.text();
+    expect(activeHtml).toContain(
+      `https://meterline-iota.vercel.app/api/reports/${shareId}/og.png`,
+    );
+    expect(activeHtml).not.toContain('Private Crawler Secret Workload');
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    reportStatus = 'revoked';
+    const revokedRes = await mod.handleCrawlerReportRequest(
+      new Request(`https://meterline-iota.vercel.app/r/${shareId}?shareId=${shareId}`, {
+        headers: {
+          host: 'meterline-iota.vercel.app',
+          'user-agent': 'Twitterbot/1.0',
+        },
+      }),
+      {
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        env: {},
+        reportRepository: repo,
+        now: () => new Date('2026-12-18T12:00:00.000Z'),
+      },
+    );
+    expect(revokedRes.status).toBe(410);
+    expect(revokedRes.headers.get('cache-control')).toContain('no-store');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('proxies crawler metadata safely, preserves 410/404 status & no-store headers, and blocks redirect loops', async () => {

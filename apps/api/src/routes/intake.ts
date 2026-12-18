@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { IntakeRequestSchema } from '@meterline/shared';
+import { executeIntake } from '../handlers/endpointCore.js';
 import type { WorkloadIntakeService } from '../services/llmIntakeService.js';
 
 export function createIntakeRouter(
@@ -10,8 +10,7 @@ export function createIntakeRouter(
 
   router.post('/intake', intakeRateLimiter, async (req, res, next) => {
     try {
-      const parsed = IntakeRequestSchema.parse(req.body);
-      const extracted = await intakeService.extractWorkloads(parsed.description);
+      const extracted = await executeIntake(req.body, intakeService);
       res.status(200).json(extracted);
     } catch (err) {
       next(err);

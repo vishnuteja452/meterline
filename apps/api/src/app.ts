@@ -2,13 +2,13 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { HealthResponseSchema, SUPPORTED_PROVIDERS } from '@meterline/shared';
 import {
   type ApiEnvConfig,
   isCorsOriginAllowed,
   parseApiEnv,
   parseCorsOrigins,
 } from './config/env.js';
+import { getHealthPayload } from './handlers/endpointCore.js';
 import {
   apiErrorHandler,
   jsonSyntaxErrorHandler,
@@ -144,12 +144,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(jsonSyntaxErrorHandler);
 
   app.get('/health', (_req, res) => {
-    const payload = HealthResponseSchema.parse({
-      status: 'ok',
-      service: '@meterline/api',
-      providers: [...SUPPORTED_PROVIDERS],
-    });
-    res.status(200).json(payload);
+    res.status(200).json(getHealthPayload());
   });
 
   // Server-rendered crawler metadata route for /r/:shareId

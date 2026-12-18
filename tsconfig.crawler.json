@@ -6,6 +6,10 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2022", "DOM"],
     "types": ["node"],
+    "paths": {
+      "@meterline/api/serverless": ["./apps/api/src/serverless.ts"],
+      "@meterline/shared": ["./packages/shared/src/index.ts"]
+    },
     "noEmit": true
   },
   "include": ["api/**/*.ts"]
