@@ -1,8 +1,8 @@
 # Meterline — Production Deployment Guide & Operator Runbook (`DEPLOYMENT.md`)
 
 > **Deployment Architecture (Vercel-Only + Supabase — Updated `2026-12-18`)**
-> - **Single Hosting Platform:** **Vercel** (`prj_7BxxFIsKoBUn3MxpOrhB0DNqj2qS`, `https://meterline-iota.vercel.app`) hosts both the static React/Vite SPA (`apps/web/dist`) and Node.js 26 Fluid Compute Serverless Functions (`api/*.ts` powered by `@meterline/api/serverless` and `@meterline/shared`). **Render is no longer used or required.**
-> - **Database:** Existing **Supabase PostgreSQL** project (`aqjvmbhrjjvvaxlybmew`, `us-west-2`, `https://aqjvmbhrjjvvaxlybmew.supabase.co`) with both [001_init_meterline.sql](supabase/migrations/001_init_meterline.sql) and [002_revoke_rpc_anon_authenticated.sql](supabase/migrations/002_revoke_rpc_anon_authenticated.sql) applied & verified (`0` security advisor warnings).
+> - **Single Hosting Platform (LIVE & VERIFIED):** **Vercel** (`prj_7BxxFIsKoBUn3MxpOrhB0DNqj2qS`, `https://meterline-iota.vercel.app`, deployment `dpl_7wyLkcQNQpDFFtLFRYoXmr62XyVu` `READY`) hosts both the static React/Vite SPA (`apps/web/dist`) and Node.js 26 Fluid Compute Serverless Functions (`api/*.ts` powered by `@meterline/api/serverless` and `@meterline/shared`). **Render is no longer used or required.**
+> - **Database (LIVE & VERIFIED):** **Supabase PostgreSQL** project (`aqjvmbhrjjvvaxlybmew`, `us-west-2`, `https://aqjvmbhrjjvvaxlybmew.supabase.co`) with both [001_init_meterline.sql](supabase/migrations/001_init_meterline.sql) and [002_revoke_rpc_anon_authenticated.sql](supabase/migrations/002_revoke_rpc_anon_authenticated.sql) applied (`0` security advisor warnings) and `SUPABASE_SERVICE_ROLE_KEY` saved as a Sensitive Production & Preview server env var in Vercel.
 > - **Email:** **Resend** integration remains supported cleanly in `@meterline/api` and is marked **`BLOCKED`** until a sender domain (`SPF`/`DKIM`) and `RESEND_API_KEY` are configured in Vercel.
 
 ---

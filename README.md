@@ -3,9 +3,9 @@
 Meterline helps developers, engineering leads, and AI product teams audit their monthly LLM API spend across major providers, extract structured workloads from plain English, and model realistic, non-double-counted savings from model switching, easy-traffic routing, prompt caching, Batch APIs, and Meterline's assumed 20% committed-capacity discount.
 
 > **Current Implementation & Release Status (2026-12-18):**  
-> - **Vercel-Only Architecture:** Meterline deploys frontend static assets (`apps/web/dist`) AND Node.js serverless backend functions (`api/*.ts` backed by `@meterline/api/serverless`) on **one same-origin Vercel domain** (`https://meterline-iota.vercel.app`), paired with **Supabase PostgreSQL** (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002` applied). Resend transactional email remains cleanly degraded (`BLOCKED`) until domain DNS + credentials are configured.  
-> - **Deployment Rollout In Progress:** Check [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md) for the exact latest PASS/FAIL/BLOCKED verification evidence after deploying serverless API functions.  
-> - **Assignment Deliverables Outstanding:** Verified `SUPABASE_SERVICE_ROLE_KEY` in Vercel Production env + verified Resend sender DNS/key, `>= 3` live screenshots, demo video, `3` genuine customer interviews (`0/3`), mobile Lighthouse verification, and remaining multi-day commit/build-log cadence.
+> - **Vercel-Only Full-Stack Production Live:** Meterline frontend (`apps/web/dist`), `8` Node.js 26 ESM Vercel Functions (`api/*.ts` backed by `@meterline/api/serverless`), and **Supabase PostgreSQL** (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002`) are live and verified on **`https://meterline-iota.vercel.app`** (`dpl_7wyLkcQNQpDFFtLFRYoXmr62XyVu` `READY`). Resend transactional email remains cleanly degraded (`BLOCKED`) until sender domain DNS + credentials are configured.  
+> - **Live Verification Report:** See [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md) for verified `200`/`201`/`400`/`404`/`410`/`503` checks across `/health`, `/api/calculate`, `/api/intake`, `/api/leads`, `/api/reports/:shareId`, `/og.png`, and `/r/:shareId` crawlers & interactive UI.  
+> - **Assignment Deliverables Outstanding:** Verified Resend sender DNS/key (`BLOCKED`), optional LLM intake key, `>= 3` live screenshots, demo video, `3` genuine customer interviews (`0/3`), mobile Lighthouse verification, and remaining multi-day commit/build-log cadence.
 
 ---
 
