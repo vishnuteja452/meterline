@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci",
+  "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build --workspace=@meterline/shared && npm run build --workspace=@meterline/api && npm run build --workspace=@meterline/web",
   "outputDirectory": "apps/web/dist",
   "functions": {

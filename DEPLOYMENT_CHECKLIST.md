@@ -8,7 +8,7 @@
 
 | Variable | Target | Required? | Source / Format |
 | :--- | :--- | :---: | :--- |
-| `NODE_ENV` | Vercel Server Env | Yes | `production` |
+| `NODE_ENV` | Auto (Vercel) | Auto | Provided automatically by Vercel (`--include=dev` in `vercel.json` protects `npm ci`) |
 | `SUPABASE_URL` | Vercel Server Env | Yes | `https://aqjvmbhrjjvvaxlybmew.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Vercel Sensitive Env **only** | Yes (Persistence) | `<SUPABASE SETTINGS -> API -> service_role secret>` |
 | `PUBLIC_APP_URL` | Vercel Server Env | Yes | `https://meterline-iota.vercel.app` |

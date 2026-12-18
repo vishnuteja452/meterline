@@ -90,7 +90,7 @@ describe('Vercel-Only Deployment Configuration & Social Crawler Routing', () => 
     expect(ciYml).toContain('npm test');
 
     const vercelConfig = loadVercelConfig();
-    expect(vercelConfig.installCommand).toBe('npm ci');
+    expect(vercelConfig.installCommand).toContain('npm ci');
     expect(vercelConfig.buildCommand).toContain('--workspace=@meterline/shared');
     expect(vercelConfig.buildCommand).toContain('--workspace=@meterline/api');
     expect(vercelConfig.buildCommand).toContain('--workspace=@meterline/web');
