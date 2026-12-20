@@ -362,7 +362,11 @@ describe('Meterline Web Application (Phase 4)', () => {
     );
 
     expect(
-      await screen.findByText(/Per-Workload Breakdown & Top 3 Alternatives Each/i),
+      await screen.findByText(
+        /Per-Workload Breakdown & Top 3 Alternatives Each/i,
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
 
     // High-savings > $1,000/month messaging + opportunity disclaimer
@@ -420,7 +424,11 @@ describe('Meterline Web Application (Phase 4)', () => {
     // Assumed 20% committed disclosure, charts, waterfall steps, & pricing snapshot date visible
     expect(screen.getAllByText('2026-12-16').length).toBeGreaterThanOrEqual(2);
     expect(
-      screen.getByText(/Current vs\. Optimized Monthly Spend/i),
+      await screen.findByText(
+        /Current vs\. Optimized Monthly Spend/i,
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Monthly Savings by Optimization Lever/i),
@@ -534,7 +542,11 @@ describe('Meterline Web Application (Phase 4)', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(
-      await screen.findByText(/Per-Workload Breakdown & Top 3 Alternatives Each/i),
+      await screen.findByText(
+        /Per-Workload Breakdown & Top 3 Alternatives Each/i,
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
   });
 });

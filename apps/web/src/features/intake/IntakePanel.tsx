@@ -63,7 +63,7 @@ export function IntakePanel({
   return (
     <section
       aria-labelledby="intake-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+      className="cv-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

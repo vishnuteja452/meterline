@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import type {
   CalculateApiRequest,
   CostCalculationResult,
@@ -16,8 +17,13 @@ import {
 } from 'lucide-react';
 import { formatPercent, formatUsd } from '../../lib/formatters.js';
 import { LeadCaptureCard } from './LeadCaptureCard.js';
-import { ResultsCharts } from './ResultsCharts.js';
 import { WorkloadResultCard } from './WorkloadResultCard.js';
+
+const ResultsCharts = lazy(() =>
+  import('./ResultsCharts.js').then((mod) => ({
+    default: mod.ResultsCharts,
+  })),
+);
 
 interface ResultsDashboardProps {
   result: CostCalculationResult;
@@ -349,7 +355,15 @@ export function ResultsDashboard({
       </section>
 
       {/* Recharts Visualizations */}
-      <ResultsCharts result={result} />
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
+            Loading optimization charts...
+          </div>
+        }
+      >
+        <ResultsCharts result={result} />
+      </Suspense>
 
       {/* Lead Capture, Shareable Public Link & Email Delivery */}
       <LeadCaptureCard

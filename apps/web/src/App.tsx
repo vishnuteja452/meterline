@@ -1,12 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { AlertCircle, Loader2, X } from 'lucide-react';
 import { Header } from './components/Header.js';
 import { IntakePanel } from './features/intake/IntakePanel.js';
 import { HeroSection } from './features/landing/HeroSection.js';
-import { PublicReportPage } from './features/reports/PublicReportPage.js';
-import { ResultsDashboard } from './features/results/ResultsDashboard.js';
 import { WorkloadBuilder } from './features/workloads/WorkloadBuilder.js';
 import { useMeterlineApp } from './hooks/useMeterlineApp.js';
+
+const ResultsDashboard = lazy(() =>
+  import('./features/results/ResultsDashboard.js').then((mod) => ({
+    default: mod.ResultsDashboard,
+  })),
+);
+
+const PublicReportPage = lazy(() =>
+  import('./features/reports/PublicReportPage.js').then((mod) => ({
+    default: mod.PublicReportPage,
+  })),
+);
+
+function ViewLoadingFallback({ label }: { label: string }) {
+  return (
+    <section
+      aria-label={label}
+      className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm"
+    >
+      <Loader2
+        className="mx-auto h-7 w-7 animate-spin text-indigo-600"
+        aria-hidden="true"
+      />
+      <p className="mt-3 text-sm font-medium text-slate-700">{label}</p>
+    </section>
+  );
+}
 
 function extractPublicShareId(pathname: string): string | null {
   const match = /^\/r\/([^/]+)\/?$/.exec(pathname);
@@ -78,13 +103,15 @@ export function App() {
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         {publicShareId ? (
-          <PublicReportPage
-            shareId={publicShareId}
-            onStartOwnAnalysis={() => {
-              navigateHome();
-              app.setActiveView('builder');
-            }}
-          />
+          <Suspense fallback={<ViewLoadingFallback label="Loading shared optimization report..." />}>
+            <PublicReportPage
+              shareId={publicShareId}
+              onStartOwnAnalysis={() => {
+                navigateHome();
+                app.setActiveView('builder');
+              }}
+            />
+          </Suspense>
         ) : (
           <>
             {app.storageRecoveryNotice && (
@@ -147,17 +174,19 @@ export function App() {
                 </div>
               </>
             ) : (
-              <ResultsDashboard
-                result={app.calculationResult}
-                calculationRequest={app.lastCalculationRequest}
-                savedReport={app.savedReportResult}
-                isCalculating={app.isCalculating}
-                calculationError={app.calculationError}
-                onEditWorkloads={() => app.setActiveView('builder')}
-                onRecalculate={app.submitCalculation}
-                onReportSaved={app.setSavedReportResult}
-                onOpenPublicReport={navigatePublicReport}
-              />
+              <Suspense fallback={<ViewLoadingFallback label="Loading results dashboard..." />}>
+                <ResultsDashboard
+                  result={app.calculationResult}
+                  calculationRequest={app.lastCalculationRequest}
+                  savedReport={app.savedReportResult}
+                  isCalculating={app.isCalculating}
+                  calculationError={app.calculationError}
+                  onEditWorkloads={() => app.setActiveView('builder')}
+                  onRecalculate={app.submitCalculation}
+                  onReportSaved={app.setSavedReportResult}
+                  onOpenPublicReport={navigatePublicReport}
+                />
+              </Suspense>
             )}
           </>
         )}

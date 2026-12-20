@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { PublicReportResponse } from '@meterline/shared';
 import {
   AlertTriangle,
@@ -12,8 +12,13 @@ import {
 } from 'lucide-react';
 import { formatPercent, formatUsd } from '../../lib/formatters.js';
 import { ApiClientError, fetchPublicReport } from '../../services/apiClient.js';
-import { ResultsCharts } from '../results/ResultsCharts.js';
 import { WorkloadResultCard } from '../results/WorkloadResultCard.js';
+
+const ResultsCharts = lazy(() =>
+  import('../results/ResultsCharts.js').then((mod) => ({
+    default: mod.ResultsCharts,
+  })),
+);
 
 interface PublicReportPageProps {
   shareId: string;
@@ -307,7 +312,15 @@ export function PublicReportPage({
       </section>
 
       {/* Charts & Per-Workload Breakdowns */}
-      <ResultsCharts result={report} />
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
+            Loading optimization charts...
+          </div>
+        }
+      >
+        <ResultsCharts result={report} />
+      </Suspense>
 
       <section aria-labelledby="public-workloads-heading" className="space-y-4">
         <h2

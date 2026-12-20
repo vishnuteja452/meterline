@@ -108,13 +108,16 @@ describe('Phase 5 Frontend — Lead Capture, Email Retry, Shareable URLs & Publi
 
     // First calculate to enter ResultsDashboard
     fireEvent.click(screen.getByRole('button', { name: /Calculate Savings/i }));
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', {
-          name: /Per-Workload Breakdown & Top 3 Alternatives Each/i,
-        }),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('heading', {
+            name: /Per-Workload Breakdown & Top 3 Alternatives Each/i,
+          }),
+        ).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
 
     // Submitting empty form shows validation errors without hitting /api/leads
     fireEvent.click(

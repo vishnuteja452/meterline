@@ -48,7 +48,7 @@ export function WorkloadBuilder({
   return (
     <section
       aria-labelledby="builder-heading"
-      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+      className="cv-auto space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
