@@ -2,8 +2,8 @@
 
 **Audit Date:** `2026-12-20`  
 **Reference Standard:** `Web_Dev_Assignment_2026_Credex.pdf` (Pages 1–8)  
-**Verified Repo Head (Prior to Doc Update):** `cfb453d` (`https://github.com/vishnuteja452/meterline`)  
-**Verified Live Deployment:** `https://meterline-iota.vercel.app/` (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB` `READY`)
+**Verified Repo Head (Prior to Final Release Audit):** `2279150` (`https://github.com/vishnuteja452/meterline`)  
+**Verified Live Deployment:** `https://meterline-iota.vercel.app/` (`dpl_ABfHGH1HGExDFeCRC9Q7xYKJtQzA` `READY`)
 
 > **Status Legend:** `PASS` (verified implemented & checked) · `FAIL` (verified failing / below target threshold right now) · `USER ACTION REQUIRED` (requires genuine external human action, account login/DNS, real interviews, video recording, or future calendar days — never fabricated).
 
@@ -32,8 +32,8 @@
 | **Cost Safety (`<= $5/day` LLM cap)** | **PASS** | `LLM_DAILY_SPEND_CAP_USD` capped `<= 5` in Zod schema + synchronous pre-call reservations in `DailySpendTracker` (`llmIntakeService.ts`, documented scope limitation across serverless cold starts). |
 | **Lighthouse Mobile: Accessibility `>= 90`** | **PASS** | **`100 / 100`** across baseline, local preview, and all live Vercel audits. |
 | **Lighthouse Mobile: Best Practices `>= 90`** | **PASS** | **`100 / 100`** across local preview and all post-fix live Vercel audits (baseline `96` -> `100`). |
-| **Lighthouse Mobile: Performance `>= 85` on Deployed URL** | **PASS** | Live Vercel (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB`): **`96`** (Run 1) and **`97`** (Run 2), both `FCP/LCP 2.2s, TBT 0ms, CLS 0, SI 1.9s`. Local `vite preview`: **`97`**. |
-| **GitHub Actions CI (`.github/workflows/ci.yml`) Green on `main`** | **PASS** | Verified GitHub Actions run `50630295136` on `cfb453d` (`Meterline CI`: `completed -> success`, installing via `npm ci`, running `build`, `typecheck`, and `test`). |
+| **Lighthouse Mobile: Performance `>= 85` on Deployed URL** | **PASS** | Live Vercel (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB` / `cfb453d`, identical JS/CSS to `2279150`): **`96`** (Run 1) and **`97`** (Run 2), both `FCP/LCP 2.2s, TBT 0ms, CLS 0, SI 1.9s`. Local `vite preview`: **`97`**. |
+| **GitHub Actions CI (`.github/workflows/ci.yml`) Green on `main`** | **PASS** | Verified GitHub Actions run `50634123897` on `2279150` (`Meterline CI`: `completed -> success`, installing via `npm ci`, running `build`, `typecheck`, and `test`). |
 | **Automated Tests (`>= 8`: `>= 5` Engine + `>= 2` LLM Validation)** | **PASS** | **`90 / 90` tests across `16` files** (`22` engine tests in `calculator.test.ts`, `12` LLM intake tests in `intake.test.ts`, `40` API tests, `18` web tests). |
 
 ---
@@ -42,7 +42,7 @@
 
 | File / Deliverable | Requirement | Status | Exact Verification Check |
 | :--- | :--- | :---: | :--- |
-| **`README.md`** | 2–3 sentences, **3+ screenshots**, **demo video link**, quick start, env vars, **5 Decisions**, live URL | **PASS** *(All except Video URL)* / **`USER ACTION REQUIRED`** *(YouTube Upload)* | Live URL (`https://meterline-iota.vercel.app/`), `5` Decisions, quick start, env table, `3` live screenshots (`docs/screenshots/`), `docs/DEMO_SCRIPT.md` (`3:25`), and local `3m 29s` recording (`docs/demo/meterline-demo.webm`) ready; upload & paste live YouTube URL before submitting. |
+| **`README.md`** | 2–3 sentences, **3+ screenshots**, **demo video link**, quick start, env vars, **5 Decisions**, live URL | **PASS** *(All except Video URL)* / **`USER ACTION REQUIRED`** *(YouTube Upload)* | Live URL (`https://meterline-iota.vercel.app/`), `5` Decisions, quick start, env table, `3` live screenshots (`docs/screenshots/`), `docs/DEMO_SCRIPT.md` (`3:25`), and local `00:03:27.56` recording (`docs/demo/meterline-demo.webm`) ready; upload & paste live YouTube URL before submitting. |
 | **`ARCHITECTURE.md`** | Diagram, data flow, stack why, bounded LLM cost/latency, 10k/day scaling | **PASS** | Mermaid diagram, end-to-end data flow, stack justification, `$5/day` admission guard + `15s` timeout, Vercel-only limits, and Redis/queue scaling strategy present. |
 | **`BUILD_LOG.md`** | **6 dated entries** matching exact format (`Day 1`..`Day 6`) | **`USER ACTION REQUIRED`** | **`5 / 6` genuine entries completed** (`Day 1` `2026-12-16`, `Day 2` `2026-12-17`, `Day 3` `2026-12-18`, `Day 4` & `Day 5` `2026-12-20`); `Day 6 — 2026-12-21` checklist prepared—log genuine Day 6 work on `2026-12-21` without backdating. |
 | **Git History (`5+` distinct days)** | Conventional Commits across **`>= 5` distinct calendar days** | **`USER ACTION REQUIRED`** | **`4` distinct calendar days committed** (`2026-12-16`, `2026-12-17`, `2026-12-18`, `2026-12-20`); commit meaningful Day 6 progress on `2026-12-21` (`>= 5` distinct calendar days). |
@@ -80,7 +80,7 @@ Use these exact verified details once the remaining user actions in Section 5 be
 > `docs/SECONDARY_CUSTOMER_RESEARCH.md` (verified public technical docs, benchmarks, and developer discussions) and `docs/CUSTOMER_RESEARCH_SIMULATIONS.md` (hypothetical persona stress-tests) **explain industry context and design risks**, but **do NOT count as completed customer discovery interviews (`0 / 3`)**. Direct `1:1` interviews (`CUSTOMER_CONVERSATIONS.md`) remain required to validate ICP fit, internal report sharing, and willingness to pay.
 
 1. **Conduct 3 Real Customer Interviews (`0/3` — Not Conducted):** Recruit 3 genuine participants after submission deadlines allow, run 10–15 minute calls using [CUSTOMER_INTERVIEW_GUIDE.md](CUSTOMER_INTERVIEW_GUIDE.md), and replace the pending templates in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) (`150–300` words + `3+` verbatim quotes each). *(Strict zero-fabrication rule; see [docs/CUSTOMER_RESEARCH_SIMULATIONS.md](docs/CUSTOMER_RESEARCH_SIMULATIONS.md) & [docs/SECONDARY_CUSTOMER_RESEARCH.md](docs/SECONDARY_CUSTOMER_RESEARCH.md) for current interim research.)*
-2. **Upload Recorded Demo Video (`docs/demo/meterline-demo.webm`):** Review the recorded `3m 29s` (`209s`) screencast of `https://meterline-iota.vercel.app/` (`docs/DEMO_SCRIPT.md`), add optional voiceover if desired, upload to YouTube (Unlisted/Public), and paste the live URL into [README.md](README.md).
+2. **Upload Recorded Demo Video (`docs/demo/meterline-demo.webm`):** Review the recorded `00:03:27.56` (`28.4 MB`) screencast of `https://meterline-iota.vercel.app/` (`docs/DEMO_SCRIPT.md`), add optional voiceover if desired, upload to YouTube (Unlisted/Public), and paste the live URL into [README.md](README.md).
 3. **Complete `Day 6` (`2026-12-21`) Log & `5th` Git Calendar Day:** Execute the `Day 6 Checklist` in [BUILD_LOG.md](BUILD_LOG.md) tomorrow (`2026-12-21`), replace the checklist with your genuine `## Day 6 — 2026-12-21` entry, and commit + push (`5/5` distinct calendar days).
 4. **Rotate Supabase Secret Key & Optional/Blocked Providers:**
    - **Required Security Hygiene (Approval/Dashboard Required):** In Supabase (`Settings > API Keys`), create a **new** `sb_secret_...` key, replace `SUPABASE_SERVICE_ROLE_KEY` in Vercel Production & Preview, redeploy, verify `/health` + `/api/leads` + `/api/reports/:shareId`, and then irreversibly delete the old exposed key in Supabase. *(Not yet rotated automatically without your approval.)*
