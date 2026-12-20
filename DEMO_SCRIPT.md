@@ -1,8 +1,9 @@
 # Meterline — Demo Presentation & 3–5 Minute Video Script (`DEMO_SCRIPT.md`)
 
-> **Target Length:** `3:30 – 4:15` minutes (cleanly inside the 3–5 minute target).  
+> **Canonical Script:** Also maintained at [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) with synchronized timestamps (`3:25`).  
+> **Target Length:** `3:15 – 4:00` minutes (cleanly inside the 3–5 minute target).  
 > **Live Recording Target:** **`https://meterline-iota.vercel.app/`** *(never record `localhost`)*.  
-> **Output Hosting:** Unlisted YouTube, Loom public share link, or Google Drive (`Anyone with link can view`), then paste the link into `README.md` and the Credex Google Form.
+> **Output Hosting:** Upload `docs/demo/meterline-demo.webm` (after adding voiceover if desired) to YouTube (Unlisted/Public), Loom, or Google Drive (`Anyone with link can view`), then paste the real accessible URL into `README.md` and the Credex Google Form.
 
 ---
 
@@ -88,7 +89,7 @@ If presenting live or opening with a 30-second overview slide before clicking in
 ---
 
 ### Scene 7 (`3:00 – 3:25`) — Lead Capture & Supabase Persistence
-- **Screen:** Scroll to **`Save Your Optimization Report`** at the bottom of the Results Dashboard.
+- **Screen:** Scroll to **`Save & Share Optimization Report`** at the bottom of the Results Dashboard.
 - **Action:**
   1. Click submit once empty (briefly show Zod inline validation errors for email + consent) OR fill cleanly (`demo-lead@example.com`, optional company `Acme Demo`, role `Staff AI Engineer`, spend band `$5k–$20k/mo`, check consent).
   2. Click **`Save Report & Email Link`**.

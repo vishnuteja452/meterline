@@ -16,7 +16,9 @@ coverage/
 *.log
 npm-debug.log*
 
-# Platform / OS
+# Platform / OS & Demo Video Captures
 .vercel/
 .DS_Store
 Thumbs.db
+docs/demo/*.webm
+docs/demo/*.mp4

@@ -5,14 +5,14 @@ Meterline helps developers, engineering leads, and AI product teams audit their 
 > **Current Implementation & Release Status (2026-12-20):**  
 > - **Vercel-Only Full-Stack Production Live:** Meterline frontend (`apps/web/dist`), `8` Node.js 26 ESM Vercel Functions (`api/*.ts` backed by `@meterline/api/serverless`), and **Supabase PostgreSQL** (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002`) are live and verified on **`https://meterline-iota.vercel.app`** (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB` `READY`, `90/90` automated tests across `16` files). Resend transactional email remains cleanly degraded (`BLOCKED`) until sender domain DNS + credentials are configured.  
 > - **Verification & Audits:** See [FINAL_3_HOUR_STATUS.md](FINAL_3_HOUR_STATUS.md), [ENGINEERING_FINAL_REPORT.md](ENGINEERING_FINAL_REPORT.md), and [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md) for live `200`/`201`/`400`/`404`/`410`/`503` checks and repeat mobile Lighthouse audits (**Accessibility 100 / Best Practices 100 / SEO 100 / Performance 96–97** live (`FCP/LCP 2.2s, TBT 0ms, CLS 0`), **97** on local `vite preview`).  
-> - **User-Owned Submission Items Remaining:** Rotate `SUPABASE_SERVICE_ROLE_KEY`, add optional `OPENAI_API_KEY` + Resend DNS/credentials (`BLOCKED`), record demo video from [DEMO_SCRIPT.md](DEMO_SCRIPT.md), conduct `3` genuine customer interviews (`0/3`), and complete `Days 5–6` calendar entries (`4/6` build log entries, `4/5` distinct Git days).
+> - **User-Owned Submission Items Remaining:** Rotate `SUPABASE_SERVICE_ROLE_KEY`, add optional `OPENAI_API_KEY` + Resend DNS/credentials (`BLOCKED`), upload the recorded `docs/demo/meterline-demo.webm` demo video to YouTube (`docs/DEMO_SCRIPT.md`), conduct `3` genuine customer interviews (`0/3`), and complete the `Day 6 (2026-12-21)` commit (`5/6` build log entries, `4/5` distinct Git days).
 
 ---
 
 ## Live Deployment, Screenshots & Demo Video
 
 - **Live Full-Stack Application URL (Vercel):** https://meterline-iota.vercel.app/
-- **Demo Video Recording Script & Guide:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md) *(`[OPERATOR ACTION — Record ~2 min walkthrough following DEMO_SCRIPT.md and paste playable link here before Google Form submission]`)*
+- **Demo Video Script & Recording:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (`3m 29s` production walkthrough recorded locally to `docs/demo/meterline-demo.webm`) *(`[OPERATOR ACTION — Upload docs/demo/meterline-demo.webm to YouTube (optional voiceover) and paste accessible URL here before Google Form submission]`)*
 - **Genuine Live Production Screenshots (`docs/screenshots/`):**
   1. **Landing, Hero & Plain-English AI Intake (`1280x900`):**  
      ![Landing and Intake Builder](docs/screenshots/01-landing-intake-builder.png)
@@ -114,4 +114,4 @@ In local Vite dev (`DEV === true`), requests default to `http://localhost:4000` 
 
 - **Engineering:** [ARCHITECTURE.md](ARCHITECTURE.md) · [BUILD_LOG.md](BUILD_LOG.md) · [RETRO.md](RETRO.md) · [TESTS.md](TESTS.md) · [PRICING_SOURCES.md](PRICING_SOURCES.md) · [MODEL_TIERS.md](MODEL_TIERS.md) · [PROMPTS.md](PROMPTS.md)
 - **Entrepreneurial:** [GTM.md](GTM.md) · [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) · [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) · [CUSTOMER_INTERVIEW_GUIDE.md](CUSTOMER_INTERVIEW_GUIDE.md) · [docs/CUSTOMER_RESEARCH_SIMULATIONS.md](docs/CUSTOMER_RESEARCH_SIMULATIONS.md) · [docs/SECONDARY_CUSTOMER_RESEARCH.md](docs/SECONDARY_CUSTOMER_RESEARCH.md) · [LANDING_COPY.md](LANDING_COPY.md) · [METRICS.md](METRICS.md)
-- **Operations & Audits:** [FINAL_3_HOUR_STATUS.md](FINAL_3_HOUR_STATUS.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) · [DEMO_SCRIPT.md](DEMO_SCRIPT.md) · [ENGINEERING_FINAL_REPORT.md](ENGINEERING_FINAL_REPORT.md) · [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md) · [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md)
+- **Operations & Audits:** [FINAL_3_HOUR_STATUS.md](FINAL_3_HOUR_STATUS.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [ENGINEERING_FINAL_REPORT.md](ENGINEERING_FINAL_REPORT.md) · [FINAL_SUBMISSION_CHECKLIST.md](FINAL_SUBMISSION_CHECKLIST.md) · [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md)
