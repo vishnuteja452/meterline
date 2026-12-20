@@ -1,0 +1,37 @@
+# Meterline — Final Completion & Live Verification Status (`FINAL_3_HOUR_STATUS.md`)
+
+**Verification Date:** `2026-12-20`  
+**Repository:** `https://github.com/vishnuteja452/meterline` (branch `main`, code head `cfb453d`)  
+**Live Deployment:** `https://meterline-iota.vercel.app/` (Vercel deployment `dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB`, `READY`)  
+**Database:** Supabase PostgreSQL (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002`, `0` QA rows left in `leads` / `public_reports`)
+
+> Every item below reflects actual code, environment configuration, and live checks executed on `2026-12-20`. Unconfigured third-party credentials, external account DNS actions, unrecorded video, and unconducted user interviews are recorded transparently as **`BLOCKED`** or **`USER ACTION REQUIRED`**.
+
+---
+
+## 1. Status Summary (`PASS` / `BLOCKED` / `USER ACTION REQUIRED`)
+
+| Area | Status | Actual Observed Evidence |
+| :--- | :---: | :--- |
+| **Build, Typecheck & Automated Tests** | **`PASS`** | `npm.cmd run build` (`shared`, `api`, `web`), `npm.cmd run typecheck` (`shared`, `api`, `web`, `typecheck:crawler`), and `npm.cmd test` exit `0` cleanly (**`90 / 90` tests across `16` files**: `32` shared + `40` API + `18` web). |
+| **GitHub Actions CI (`main`)** | **`PASS`** | Workflow run [`50630295136`](https://github.com/vishnuteja452/meterline/actions/runs/50630295136) on `cfb453d`: `completed -> success` (`Meterline CI`). |
+| **Lighthouse Mobile (Live Deployed URL)** | **`PASS`** | Measured twice consecutively against `https://meterline-iota.vercel.app/` (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB`): **Run 1 (`Perf 96 / A11y 100 / BP 100 / SEO 100`)** and **Run 2 (`Perf 97 / A11y 100 / BP 100 / SEO 100`)**, both `FCP 2.2s`, `LCP 2.2s`, `TBT 0ms`, `CLS 0`, `SI 1.9s`. Local `vite preview`: **`97`**. Achieved by exporting Zod-free `@meterline/shared/catalog` and dynamically loading `@meterline/shared` inside `apps/web/src/services/apiClient.ts` while keeping initial Hero + Builder mount synchronous. |
+| **Live Production Endpoints & Browser UI** | **`PASS`** | Verified on `https://meterline-iota.vercel.app/`: `GET /health` -> `HTTP 200`; `POST /api/calculate` -> `HTTP 200`; `GET /api/reports/MissingReport0123456789ABCD` -> `HTTP 404 REPORT_NOT_FOUND` (confirming live Supabase connectivity); live Chromium `Calculate Savings` flow -> `POST /api/calculate` `200 OK`, Recharts charts rendered (`0` console errors, `0` HTTP `>= 400` network requests). |
+| **Vercel Security & Secrets Hygiene** | **`PASS`** *(with rotation advice)* | Verified via Vercel project env inspection (`prj_7BxxFIsKoBUn3MxpOrhB0DNqj2qS`): `SUPABASE_SERVICE_ROLE_KEY` (`id: Ky13aikh4Rmk438o`) is configured as `type: "sensitive"` (`visibility: "secret"`) for `production` & `preview`, zero secrets committed or exposed in browser bundle. *(Recommended user hygiene: rotate the Supabase secret key in Dashboard -> Settings -> API after review because an earlier secret value was pasted into chat.)* |
+| **Screenshots & Demo Script** | **`PASS`** | `3` genuine live screenshots saved under `docs/screenshots/` (`01-landing-intake-builder.png`, `02-results-dashboard-charts.png`, `03-public-report-mobile.png`) and `DEMO_SCRIPT.md` linked in `README.md`. |
+| **Natural-Language Intake (`POST /api/intake`)** | **`USER ACTION REQUIRED`** *(Code `PASS`, Live Key Missing)* | Backend schema validation, prompt reconciliation (`PROMPTS.md`), `$5/day` admission guard, `15s` timeout, rate limit, and `12/12` intake unit tests pass. Live Vercel probe of `POST /api/intake` returns `HTTP 503` (`LLM_NOT_CONFIGURED`) because `OPENAI_API_KEY` is not set in Vercel Production env vars (`LLM_PROVIDER=openai` is present). UI falls back cleanly to manual input; live OpenAI extraction has **not** been tested without a key. |
+| **Transactional Email (`Resend`)** | **`BLOCKED`** | `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are absent in Vercel env vars; neither Resend account authentication nor sender-domain `SPF`/`DKIM`/`DMARC` DNS verification has been performed. Lead persistence (`POST /api/leads`) works cleanly without email (`emailDeliveryStatus: "not_configured"`), and no email delivery is claimed. |
+| **Genuine Git Days (`4/5`) & Build Log (`4/6`)** | **`USER ACTION REQUIRED`** | Git commits exist across **`4` distinct calendar days** (`2026-12-16`, `2026-12-17`, `2026-12-18`, `2026-12-20`) and `BUILD_LOG.md` contains **`4 / 6` genuine entries**. Neither commit dates nor log entries were backdated. Add `Day 5` / `Day 6` entries and genuine commits on at least `1` additional calendar day before submission. |
+| **3 Customer Interviews (`0/3`)** | **`USER ACTION REQUIRED`** | `CUSTOMER_CONVERSATIONS.md` has `0/3` completed interviews and three clean non-leading interview templates ready alongside `CUSTOMER_INTERVIEW_GUIDE.md`. Zero interviews or quotes fabricated. |
+| **Demo Video Recording & Credex Form** | **`USER ACTION REQUIRED`** | Record a `3:30–4:15` video against `https://meterline-iota.vercel.app/` using `DEMO_SCRIPT.md`, paste the link into `README.md`, and submit the Credex Google Form yourself. |
+
+---
+
+## 2. Exact Configuration Needed to Enable Optional Live Services
+
+- **To enable live `POST /api/intake` (OpenAI extraction):**
+  - Add sensitive Production/Preview environment variable `OPENAI_API_KEY` (`LLM_PROVIDER=openai` is already set) in Vercel -> Project Settings -> Environment Variables, trigger a production redeploy, then test one real call to `POST /api/intake` and confirm `200 OK` structured extraction.
+- **To unblock live Resend transactional email (`POST /api/leads` email delivery & `/api/leads/retry-email`):**
+  1. Sign in at `https://resend.com/` and verify your sending domain DNS records (`SPF`, `DKIM`, `DMARC`).
+  2. Add sensitive Production/Preview variables `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (`Meterline <reports@your-verified-domain>`) in Vercel and redeploy.
+  3. Test one real lead submission to an authorized test inbox and record `emailDeliveryStatus: "sent"`.

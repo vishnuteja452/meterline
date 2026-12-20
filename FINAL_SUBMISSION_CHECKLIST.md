@@ -2,8 +2,8 @@
 
 **Audit Date:** `2026-12-20`  
 **Reference Standard:** `Web_Dev_Assignment_2026_Credex.pdf` (Pages 1–8)  
-**Verified Repo Head (Prior to Checklist Commit):** `81e8b83` (`https://github.com/vishnuteja452/meterline`)  
-**Verified Live Deployment:** `https://meterline-iota.vercel.app/` (`dpl_MShE27r55Fbx7zKJGzXqHGdYXUkQ` `READY` / `dpl_BSmtb2cn5htynhqeCU8jpMLhn7iT` live verified)
+**Verified Repo Head (Prior to Doc Update):** `cfb453d` (`https://github.com/vishnuteja452/meterline`)  
+**Verified Live Deployment:** `https://meterline-iota.vercel.app/` (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB` `READY`)
 
 > **Status Legend:** `PASS` (verified implemented & checked) · `FAIL` (verified failing / below target threshold right now) · `USER ACTION REQUIRED` (requires genuine external human action, account login/DNS, real interviews, video recording, or future calendar days — never fabricated).
 
@@ -32,8 +32,8 @@
 | **Cost Safety (`<= $5/day` LLM cap)** | **PASS** | `LLM_DAILY_SPEND_CAP_USD` capped `<= 5` in Zod schema + synchronous pre-call reservations in `DailySpendTracker` (`llmIntakeService.ts`, documented scope limitation across serverless cold starts). |
 | **Lighthouse Mobile: Accessibility `>= 90`** | **PASS** | **`100 / 100`** across baseline, local preview, and all live Vercel audits. |
 | **Lighthouse Mobile: Best Practices `>= 90`** | **PASS** | **`100 / 100`** across local preview and all post-fix live Vercel audits (baseline `96` -> `100`). |
-| **Lighthouse Mobile: Performance `>= 85` on Deployed URL** | **PASS (Warm / Local) / FAIL on Edge Cold Jitter (`84`)** | Local `vite preview`: **`89`** (`FCP/LCP 3.0s, TBT 0ms`). Live Vercel: **`85`** on `lh-prod-warm` (`FCP/LCP 3.4s, TBT 0ms`), **`84`** on final deploy check (`FCP/LCP 3.5s, TBT 0ms, CLS 0`) due to long-haul RTT variance right at the `85` boundary. |
-| **GitHub Actions CI (`.github/workflows/ci.yml`) Green on `main`** | **PASS** | Verified GitHub Actions run `50626490698` on `81e8b83` (`Meterline CI`: `completed -> success`, installing via `npm ci`, running `build`, `typecheck`, and `test`). |
+| **Lighthouse Mobile: Performance `>= 85` on Deployed URL** | **PASS** | Live Vercel (`dpl_E19ntuaWSAwsUf3N4tX9SE7Q2vJB`): **`96`** (Run 1) and **`97`** (Run 2), both `FCP/LCP 2.2s, TBT 0ms, CLS 0, SI 1.9s`. Local `vite preview`: **`97`**. |
+| **GitHub Actions CI (`.github/workflows/ci.yml`) Green on `main`** | **PASS** | Verified GitHub Actions run `50630295136` on `cfb453d` (`Meterline CI`: `completed -> success`, installing via `npm ci`, running `build`, `typecheck`, and `test`). |
 | **Automated Tests (`>= 8`: `>= 5` Engine + `>= 2` LLM Validation)** | **PASS** | **`90 / 90` tests across `16` files** (`22` engine tests in `calculator.test.ts`, `12` LLM intake tests in `intake.test.ts`, `40` API tests, `18` web tests). |
 
 ---
