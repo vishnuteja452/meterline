@@ -2,21 +2,24 @@
 
 Meterline helps developers, engineering leads, and AI product teams audit their monthly LLM API spend across major providers, extract structured workloads from plain English, and model realistic, non-double-counted savings from model switching, easy-traffic routing, prompt caching, Batch APIs, and Meterline's assumed 20% committed-capacity discount.
 
-> **Current Implementation & Release Status (2026-12-18):**  
-> - **Vercel-Only Full-Stack Production Live:** Meterline frontend (`apps/web/dist`), `8` Node.js 26 ESM Vercel Functions (`api/*.ts` backed by `@meterline/api/serverless`), and **Supabase PostgreSQL** (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002`) are live and verified on **`https://meterline-iota.vercel.app`** (`dpl_7wyLkcQNQpDFFtLFRYoXmr62XyVu` `READY`). Resend transactional email remains cleanly degraded (`BLOCKED`) until sender domain DNS + credentials are configured.  
-> - **Live Verification Report:** See [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md) for verified `200`/`201`/`400`/`404`/`410`/`503` checks across `/health`, `/api/calculate`, `/api/intake`, `/api/leads`, `/api/reports/:shareId`, `/og.png`, and `/r/:shareId` crawlers & interactive UI.  
-> - **Assignment Deliverables Outstanding:** Verified Resend sender DNS/key (`BLOCKED`), optional LLM intake key, `>= 3` live screenshots, demo video, `3` genuine customer interviews (`0/3`), mobile Lighthouse verification, and remaining multi-day commit/build-log cadence.
+> **Current Implementation & Release Status (2026-12-20):**  
+> - **Vercel-Only Full-Stack Production Live:** Meterline frontend (`apps/web/dist`), `8` Node.js 26 ESM Vercel Functions (`api/*.ts` backed by `@meterline/api/serverless`), and **Supabase PostgreSQL** (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002`) are live and verified on **`https://meterline-iota.vercel.app`** (`dpl_BSmtb2cn5htynhqeCU8jpMLhn7iT` `READY`, `90/90` automated tests across `16` files). Resend transactional email remains cleanly degraded (`BLOCKED`) until sender domain DNS + credentials are configured.  
+> - **Verification & Audits:** See [ENGINEERING_FINAL_REPORT.md](ENGINEERING_FINAL_REPORT.md) and [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md) for live `200`/`201`/`400`/`404`/`410`/`503` checks and mobile Lighthouse audits (**Accessibility 100 / Best Practices 100 / SEO 100 / Performance 84–85** live, **89** on local `vite preview`).  
+> - **User-Owned Submission Items Remaining:** Rotate `SUPABASE_SERVICE_ROLE_KEY`, add optional `OPENAI_API_KEY` + Resend DNS/credentials (`BLOCKED`), record demo video from [DEMO_SCRIPT.md](DEMO_SCRIPT.md), conduct `3` genuine customer interviews (`0/3`), and complete `Days 5–6` calendar entries (`4/6` build log entries, `4/5` distinct Git days).
 
 ---
 
 ## Live Deployment, Screenshots & Demo Video
 
 - **Live Full-Stack Application URL (Vercel):** https://meterline-iota.vercel.app/
-- **Demo Video:** `[PENDING RECORDING — Placeholder for demo video link once live verification is complete]`
-- **Screenshots (minimum 3 from live deployed URL required before submission):**
-  1. `[PENDING CAPTURE — Screenshot 1: Hero Landing, Plain-English Intake Drawer & Multi-Workload Builder]`
-  2. `[PENDING CAPTURE — Screenshot 2: Results Dashboard, Headline KPIs, Recharts Waterfall & Top-3 Alternatives]`
-  3. `[PENDING CAPTURE — Screenshot 3: Sanitized Public Report (/r/:shareId) & Responsive Mobile Viewport]`
+- **Demo Video Recording Script & Guide:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md) *(`[OPERATOR ACTION — Record ~2 min walkthrough following DEMO_SCRIPT.md and paste playable link here before Google Form submission]`)*
+- **Genuine Live Production Screenshots (`docs/screenshots/`):**
+  1. **Landing, Hero & Plain-English AI Intake (`1280x900`):**  
+     ![Landing and Intake Builder](docs/screenshots/01-landing-intake-builder.png)
+  2. **Results Dashboard & Recharts Optimization Visualizations (`1280x900`):**  
+     ![Results Dashboard Charts](docs/screenshots/02-results-dashboard-charts.png)
+  3. **Sanitized Public Report `/r/:shareId` Responsive Mobile Viewport (`390x844`):**  
+     ![Public Report Mobile](docs/screenshots/03-public-report-mobile.png)
 
 ---
 
@@ -111,4 +114,4 @@ In local Vite dev (`DEV === true`), requests default to `http://localhost:4000` 
 
 - **Engineering:** [ARCHITECTURE.md](ARCHITECTURE.md) · [BUILD_LOG.md](BUILD_LOG.md) · [RETRO.md](RETRO.md) · [TESTS.md](TESTS.md) · [PRICING_SOURCES.md](PRICING_SOURCES.md) · [MODEL_TIERS.md](MODEL_TIERS.md) · [PROMPTS.md](PROMPTS.md)
 - **Entrepreneurial:** [GTM.md](GTM.md) · [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) · [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) · [CUSTOMER_INTERVIEW_GUIDE.md](CUSTOMER_INTERVIEW_GUIDE.md) · [LANDING_COPY.md](LANDING_COPY.md) · [METRICS.md](METRICS.md)
-- **Operations & Audits:** [DEPLOYMENT.md](DEPLOYMENT.md) · [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) · [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md)
+- **Operations & Audits:** [DEPLOYMENT.md](DEPLOYMENT.md) · [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) · [DEMO_SCRIPT.md](DEMO_SCRIPT.md) · [ENGINEERING_FINAL_REPORT.md](ENGINEERING_FINAL_REPORT.md) · [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md)

@@ -55,7 +55,26 @@
 
 ---
 
-## Build Log Cadence Status (`3 / 6` Dated Entries Completed)
+## Build Log Cadence Status (`4 / 6` Dated Entries Completed)
 
-- **Recorded Dates:** `Day 1 — 2026-12-16`, `Day 2 — 2026-12-17`, and `Day 3 — 2026-12-18`.
-- **Outstanding (`Days 4–6`):** The assignment's six-entry `BUILD_LOG.md` (and `5+` distinct calendar-day Git commit) requirement **remains incomplete** as of `2026-12-18`. Entries will not be backdated or padded; `Days 4–6` must be added honestly across distinct upcoming calendar dates.
+- **Recorded Dates:** `Day 1 — 2026-12-16`, `Day 2 — 2026-12-17`, `Day 3 — 2026-12-18`, and `Day 4 — 2026-12-20`.
+- **Outstanding (`Days 5–6`):** The assignment's six-entry `BUILD_LOG.md` (and `5+` distinct calendar-day Git commit) requirement has **`4` dated entries and `4` distinct Git commit days** as of `2026-12-20`. Entries will not be backdated or padded; `Days 5–6` and at least one commit on an additional calendar day must be added genuinely before final submission.
+
+---
+
+## Day 4 — 2026-12-20
+**Hours worked:** 1.5
+**Shipped today:**
+- Ran baseline mobile Lighthouse audit on `https://meterline-iota.vercel.app/` (`Performance 69`, `Accessibility 100`, `Best Practices 96`, `SEO 90`), diagnosing large eager Recharts JS (`869.64 kB`), render-blocking CSS, missing source maps, `/favicon.ico` console 404, and missing meta description / `robots.txt`.
+- Optimized `@meterline/web` (`7216d34`): lazy-loaded `ResultsDashboard`, `PublicReportPage`, and `ResultsCharts` (splitting `452.26 kB` Recharts out of the initial bundle), added `inlineBuiltCssPlugin()` in `apps/web/vite.config.ts` to inline critical CSS cleanly in `index.html`, enabled source maps, added `<meta name="description">`, inline SVG favicon, `apps/web/public/robots.txt`, below-the-fold `content-visibility: auto` utility (`.cv-auto`), removed sticky header `backdrop-blur`, and configured immutable `1-year` `/assets/*` caching in `vercel.json`.
+- Caught and fixed a live Chromium lazy-chunk regression (`Uncaught Error: Unable to preload CSS for /assets/index-DmbFYGxr.css` when navigating to `ResultsDashboard` after deleting the standalone `.css` asset during inlining) by preserving the emitted CSS asset in `apps/web/vite.config.ts` (`f1fcbbd`, verified `READY` as `dpl_BSmtb2cn5htynhqeCU8jpMLhn7iT`).
+- Verified `dpl_BSmtb2cn5htynhqeCU8jpMLhn7iT` end-to-end on `https://meterline-iota.vercel.app/`: `GET /health` (`200`), `POST /api/calculate` (`200`), `POST /api/intake` safe `503 LLM_NOT_CONFIGURED`, `POST /api/leads` (`201`) + Supabase persistence (`0` leftover QA rows after cleanup), `GET /api/reports/:shareId` (`200` PII-free), `GET /og.png` (`200`, `17,549` bytes), `Slackbot`/`MicrosoftPreview`/`Bluesky Cardyb` crawlers (`200`), invalid `400`/`404`, and immediate `410` across all 3 surfaces for expiry & revocation.
+- Measured post-fix mobile Lighthouse: local `vite preview` scored `Performance 89 / Accessibility 100 / Best Practices 100 / SEO 100` (`TBT 0ms, CLS 0`), and live Vercel production scored `Accessibility 100 / Best Practices 100 / SEO 100 / Performance 84–85` (`85` on `lh-prod-warm`, `84` on `dpl_BSmtb2cn5htynhqeCU8jpMLhn7iT` at `FCP/LCP 3.5s, TBT 0ms, CLS 0`).
+- Captured `3` genuine screenshots from `https://meterline-iota.vercel.app/` (`docs/screenshots/`), authored `DEMO_SCRIPT.md` and `ENGINEERING_FINAL_REPORT.md`, and updated `TESTS.md` (`90/90` tests across `16` files), `README.md`, and live deployment reports.
+**Learned:**
+- Vite injects CSS dependency preloads into lazy-loaded route chunks (`__vitePreload`); inlining CSS into `index.html` while deleting the emitted `.css` file from the Rollup bundle passes `vite preview` landing checks yet crashes dynamic view transitions unless the `.css` file remains emitted for `__vitePreload`.
+- Testing live interactive flows in real Chromium (`ResultsDashboard`, `/r/:shareId` at `390x844`) alongside headless Lighthouse catches runtime bugs that landing-only audits miss.
+**Stuck on:**
+- Live Vercel Mobile Performance sits right on the `84–85` threshold (`FCP/LCP 3.4–3.5s` over Vercel edge from `bom1` due to `104 KB` gzipped React + Zod initial bundle); Resend (`RESEND_API_KEY` / DNS `SPF`/`DKIM`), optional `OPENAI_API_KEY`, live demo video upload, `3/3` real customer interviews, and `Days 5–6` calendar logs remain user-owned actions.
+**Tomorrow:**
+- Complete remaining calendar-day logs (`Days 5–6`), record demo video from `DEMO_SCRIPT.md`, conduct `3` genuine customer interviews (`CUSTOMER_CONVERSATIONS.md`), configure optional LLM/Resend credentials (and rotate Supabase service-role key), then submit.
