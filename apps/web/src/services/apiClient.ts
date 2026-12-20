@@ -1,23 +1,17 @@
-import {
-  CalculateApiRequestSchema,
-  CostCalculationResultSchema,
-  CreateLeadRequestSchema,
-  CreateLeadResponseSchema,
-  IntakeRequestSchema,
-  IntakeResponseSchema,
-  PublicReportResponseSchema,
-  RetryLeadEmailRequestSchema,
-  RetryLeadEmailResponseSchema,
-  ShareIdSchema,
-  type CalculateApiRequest,
-  type CostCalculationResult,
-  type CreateLeadRequest,
-  type CreateLeadResponse,
-  type IntakeResponse,
-  type PublicReportResponse,
-  type RetryLeadEmailRequest,
-  type RetryLeadEmailResponse,
+import type {
+  CalculateApiRequest,
+  CostCalculationResult,
+  CreateLeadRequest,
+  CreateLeadResponse,
+  IntakeResponse,
+  PublicReportResponse,
+  RetryLeadEmailRequest,
+  RetryLeadEmailResponse,
 } from '@meterline/shared';
+
+async function loadSharedSchemas() {
+  return import('@meterline/shared');
+}
 
 export interface ApiValidationIssue {
   path: string;
@@ -108,6 +102,8 @@ export async function calculateWorkloadCosts(
   payload: CalculateApiRequest,
   options: { baseUrl?: string; signal?: AbortSignal } = {},
 ): Promise<CostCalculationResult> {
+  const { CalculateApiRequestSchema, CostCalculationResultSchema } =
+    await loadSharedSchemas();
   const validatedRequest = CalculateApiRequestSchema.parse(payload);
   const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
 
@@ -148,6 +144,7 @@ export async function extractWorkloadsFromDescription(
   description: string,
   options: { baseUrl?: string; signal?: AbortSignal } = {},
 ): Promise<IntakeResponse> {
+  const { IntakeRequestSchema, IntakeResponseSchema } = await loadSharedSchemas();
   const validatedRequest = IntakeRequestSchema.parse({ description });
   const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
 
@@ -188,6 +185,8 @@ export async function submitLeadReport(
   payload: CreateLeadRequest,
   options: { baseUrl?: string; signal?: AbortSignal } = {},
 ): Promise<CreateLeadResponse> {
+  const { CreateLeadRequestSchema, CreateLeadResponseSchema } =
+    await loadSharedSchemas();
   const validatedRequest = CreateLeadRequestSchema.parse(payload);
   const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
 
@@ -228,6 +227,8 @@ export async function fetchPublicReport(
   shareId: string,
   options: { baseUrl?: string; signal?: AbortSignal } = {},
 ): Promise<PublicReportResponse> {
+  const { PublicReportResponseSchema, ShareIdSchema } =
+    await loadSharedSchemas();
   const validId = ShareIdSchema.safeParse(shareId);
   if (!validId.success) {
     throw new ApiClientError(
@@ -276,6 +277,8 @@ export async function retryLeadEmail(
   payload: RetryLeadEmailRequest,
   options: { baseUrl?: string; signal?: AbortSignal } = {},
 ): Promise<RetryLeadEmailResponse> {
+  const { RetryLeadEmailRequestSchema, RetryLeadEmailResponseSchema } =
+    await loadSharedSchemas();
   const validated = RetryLeadEmailRequestSchema.parse(payload);
   const baseUrl = (options.baseUrl ?? getApiBaseUrl()).replace(/\/+$/, '');
 

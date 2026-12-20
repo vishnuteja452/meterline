@@ -1,21 +1,23 @@
 import {
   DEFAULT_OPTIMIZATION_ASSUMPTIONS,
   DEFAULT_PRICING_AS_OF,
-  OptimizationAssumptionsSchema,
-  PricingAsOfDateSchema,
-  WorkloadLineInputSchema,
+  QUALITY_REQUIREMENTS,
+  SUPPORTED_PROVIDERS,
+  TASK_TYPES,
   getModelById,
   getModelsByProvider,
-  type IntakeWorkloadDraft,
-  type OptimizationAssumptions,
-  type WorkloadLineInput,
+  isValidCalendarDate,
+} from '@meterline/shared/catalog';
+import type {
+  IntakeWorkloadDraft,
+  OptimizationAssumptions,
+  WorkloadLineInput,
 } from '@meterline/shared';
 import type {
   AssumptionsFieldErrors,
   EditableIntakeDraft,
   OptimizationAssumptionsForm,
   WorkloadFieldErrors,
-  WorkloadFieldKey,
   WorkloadFormRow,
 } from '../types/workload.js';
 
@@ -59,33 +61,8 @@ function parseFiniteNumber(raw: string): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-function mapIssuePathToField(pathKey: string | number | undefined): WorkloadFieldKey {
-  switch (pathKey) {
-    case 'name':
-      return 'name';
-    case 'provider':
-      return 'provider';
-    case 'modelId':
-      return 'modelId';
-    case 'monthlyRequests':
-      return 'monthlyRequests';
-    case 'averageInputTokens':
-      return 'averageInputTokens';
-    case 'averageOutputTokens':
-      return 'averageOutputTokens';
-    case 'taskType':
-      return 'taskType';
-    case 'qualityRequirement':
-      return 'qualityRequirement';
-    case 'repeatedPrefixShare':
-      return 'repeatedPrefixPercent';
-    case 'batchEligibleShare':
-      return 'batchEligiblePercent';
-    case 'aboveThresholdRequestShare':
-      return 'aboveThresholdPercent';
-    default:
-      return 'name';
-  }
+function isOneOf<T extends string>(value: string, options: readonly T[]): value is T {
+  return (options as readonly string[]).includes(value);
 }
 
 export function validateWorkloadRow(row: WorkloadFormRow): {
@@ -94,19 +71,44 @@ export function validateWorkloadRow(row: WorkloadFormRow): {
 } {
   const errors: WorkloadFieldErrors = {};
 
+  const trimmedName = row.name.trim();
+  if (trimmedName.length === 0) {
+    errors.name = 'String must contain at least 1 character(s)';
+  } else if (trimmedName.length > 120) {
+    errors.name = 'String must contain at most 120 character(s)';
+  }
+
+  if (!isOneOf(row.provider, SUPPORTED_PROVIDERS)) {
+    errors.provider = 'Select a supported provider.';
+  }
+
   const monthlyRequests = parseFiniteNumber(row.monthlyRequests);
-  if (monthlyRequests === null) {
+  if (monthlyRequests === null || monthlyRequests < 0) {
     errors.monthlyRequests = 'Enter a valid monthly request count (0 or higher).';
+  } else if (monthlyRequests > 1_000_000_000) {
+    errors.monthlyRequests = 'Number must be less than or equal to 1000000000';
   }
 
   const averageInputTokens = parseFiniteNumber(row.averageInputTokens);
-  if (averageInputTokens === null) {
+  if (averageInputTokens === null || averageInputTokens < 0) {
     errors.averageInputTokens = 'Enter valid average input tokens (0 or higher).';
+  } else if (averageInputTokens > 2_000_000) {
+    errors.averageInputTokens = 'Number must be less than or equal to 2000000';
   }
 
   const averageOutputTokens = parseFiniteNumber(row.averageOutputTokens);
-  if (averageOutputTokens === null) {
+  if (averageOutputTokens === null || averageOutputTokens < 0) {
     errors.averageOutputTokens = 'Enter valid average output tokens (0 or higher).';
+  } else if (averageOutputTokens > 500_000) {
+    errors.averageOutputTokens = 'Number must be less than or equal to 500000';
+  }
+
+  if (!isOneOf(row.taskType, TASK_TYPES)) {
+    errors.taskType = 'Select a valid task type.';
+  }
+
+  if (!isOneOf(row.qualityRequirement, QUALITY_REQUIREMENTS)) {
+    errors.qualityRequirement = 'Select a valid quality requirement.';
   }
 
   const repeatedPrefixPct = parseFiniteNumber(row.repeatedPrefixPercent);
@@ -130,47 +132,38 @@ export function validateWorkloadRow(row: WorkloadFormRow): {
     }
   }
 
-  const catalogModel = getModelById(row.modelId);
+  const trimmedModelId = row.modelId.trim();
+  const catalogModel = getModelById(trimmedModelId);
   const providerModels = getModelsByProvider(row.provider);
-  if (!row.modelId || !catalogModel) {
+  if (!trimmedModelId || trimmedModelId.length > 120 || !catalogModel) {
     errors.modelId = 'Select a verified catalog model.';
-  } else if (!providerModels.some((m) => m.modelId === row.modelId)) {
+  } else if (!providerModels.some((m) => m.modelId === catalogModel.modelId)) {
     errors.modelId = 'Selected model does not belong to the chosen provider.';
   }
 
-  const candidatePayload = {
-    id: row.id.trim() || 'workload-1',
-    name: row.name,
-    provider: row.provider,
-    modelId: row.modelId,
-    monthlyRequests: monthlyRequests ?? -1,
-    averageInputTokens: averageInputTokens ?? -1,
-    averageOutputTokens: averageOutputTokens ?? -1,
-    taskType: row.taskType,
-    qualityRequirement: row.qualityRequirement,
-    repeatedPrefixShare:
-      repeatedPrefixPct !== null ? repeatedPrefixPct / 100 : -1,
-    batchEligibleShare: batchEligiblePct !== null ? batchEligiblePct / 100 : -1,
-    ...(aboveThresholdRequestShare !== undefined
-      ? { aboveThresholdRequestShare }
-      : {}),
-  };
-
-  const parsed = WorkloadLineInputSchema.safeParse(candidatePayload);
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      const key = mapIssuePathToField(issue.path[0]);
-      if (!errors[key]) {
-        errors[key] = issue.message;
-      }
-    }
-  }
-
-  if (Object.keys(errors).length > 0 || !parsed.success) {
+  if (Object.keys(errors).length > 0) {
     return { validInput: null, errors };
   }
 
-  return { validInput: parsed.data, errors: {} };
+  return {
+    validInput: {
+      id: (row.id.trim() || 'workload-1').slice(0, 80),
+      name: trimmedName,
+      provider: row.provider,
+      modelId: trimmedModelId,
+      monthlyRequests: monthlyRequests!,
+      averageInputTokens: averageInputTokens!,
+      averageOutputTokens: averageOutputTokens!,
+      taskType: row.taskType,
+      qualityRequirement: row.qualityRequirement,
+      repeatedPrefixShare: repeatedPrefixPct! / 100,
+      batchEligibleShare: batchEligiblePct! / 100,
+      ...(aboveThresholdRequestShare !== undefined
+        ? { aboveThresholdRequestShare }
+        : {}),
+    },
+    errors: {},
+  };
 }
 
 export function validateAssumptionsForm(form: OptimizationAssumptionsForm): {
@@ -179,10 +172,11 @@ export function validateAssumptionsForm(form: OptimizationAssumptionsForm): {
 } {
   const errors: AssumptionsFieldErrors = {};
 
-  const dateCheck = PricingAsOfDateSchema.safeParse(form.pricingAsOf.trim());
-  if (!dateCheck.success) {
-    errors.pricingAsOf =
-      dateCheck.error.issues[0]?.message ?? 'Enter a valid YYYY-MM-DD calendar date.';
+  const trimmedDate = form.pricingAsOf.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+    errors.pricingAsOf = 'Date must use YYYY-MM-DD format.';
+  } else if (!isValidCalendarDate(trimmedDate)) {
+    errors.pricingAsOf = 'Invalid calendar date.';
   }
 
   const routingPct = parseFiniteNumber(form.routingEasyPercent);
@@ -199,30 +193,17 @@ export function validateAssumptionsForm(form: OptimizationAssumptionsForm): {
     return { validAssumptions: null, errors };
   }
 
-  const parsed = OptimizationAssumptionsSchema.safeParse({
-    pricingAsOf: form.pricingAsOf.trim(),
-    routingEasyShare: (routingPct ?? 40) / 100,
-    cacheHitRate: (cacheHitPct ?? 95) / 100,
-    committedCapacityDiscountRate:
-      DEFAULT_OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountRate,
-    assumeUniformRequestLengths: form.assumeUniformRequestLengths,
-  });
-
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0];
-      if (key === 'pricingAsOf' && !errors.pricingAsOf) {
-        errors.pricingAsOf = issue.message;
-      } else if (key === 'routingEasyShare' && !errors.routingEasyPercent) {
-        errors.routingEasyPercent = issue.message;
-      } else if (key === 'cacheHitRate' && !errors.cacheHitPercent) {
-        errors.cacheHitPercent = issue.message;
-      }
-    }
-    return { validAssumptions: null, errors };
-  }
-
-  return { validAssumptions: parsed.data, errors: {} };
+  return {
+    validAssumptions: {
+      pricingAsOf: trimmedDate,
+      routingEasyShare: (routingPct ?? 40) / 100,
+      cacheHitRate: (cacheHitPct ?? 95) / 100,
+      committedCapacityDiscountRate:
+        DEFAULT_OPTIMIZATION_ASSUMPTIONS.committedCapacityDiscountRate,
+      assumeUniformRequestLengths: form.assumeUniformRequestLengths,
+    },
+    errors: {},
+  };
 }
 
 export function toEditableIntakeDraft(

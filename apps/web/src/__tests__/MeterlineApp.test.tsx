@@ -383,7 +383,7 @@ describe('Meterline Web Application (Phase 4)', () => {
     );
     fireEvent.click(calcBtn);
     fireEvent.click(calcBtn); // duplicate click while in-flight
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     resolveApi(
       new Response(JSON.stringify(highResult), {
@@ -502,6 +502,8 @@ describe('Meterline Web Application (Phase 4)', () => {
     expect(
       await screen.findByText(
         /Your current setup has limited savings available today/i,
+        {},
+        { timeout: 5000 },
       ),
     ).toBeInTheDocument();
     expect(
@@ -577,7 +579,7 @@ describe('Meterline Web Application (Phase 4)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Calculate Savings/i }));
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(
       await screen.findByText(
         /Per-Workload Breakdown & Top 3 Alternatives Each/i,

@@ -7,7 +7,7 @@ import {
   type QualityRequirement,
   type SupportedProvider,
   type TaskType,
-} from '@meterline/shared';
+} from '@meterline/shared/catalog';
 import { Info, Trash2 } from 'lucide-react';
 import {
   PROVIDER_LABELS,

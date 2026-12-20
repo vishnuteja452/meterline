@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_OPTIMIZATION_ASSUMPTIONS as DEFAULT_OPTIMIZATION_ASSUMPTIONS_BASE } from '../constants.js';
 import {
   DEFAULT_PRICING_AS_OF,
   PricingAsOfDateSchema,
@@ -39,11 +40,7 @@ export const OptimizationAssumptionsSchema = z.object({
 export type OptimizationAssumptions = z.infer<typeof OptimizationAssumptionsSchema>;
 
 export const DEFAULT_OPTIMIZATION_ASSUMPTIONS: OptimizationAssumptions = {
-  cacheHitRate: 0.95,
-  routingEasyShare: 0.4,
-  committedCapacityDiscountRate: 0.2,
-  pricingAsOf: DEFAULT_PRICING_AS_OF,
-  assumeUniformRequestLengths: true,
+  ...DEFAULT_OPTIMIZATION_ASSUMPTIONS_BASE,
 };
 
 export const CostCalculationRequestSchema = z.object({

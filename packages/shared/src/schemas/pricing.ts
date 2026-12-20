@@ -1,56 +1,47 @@
 import { z } from 'zod';
+import {
+  CAPABILITY_TIERS,
+  QUALITY_REQUIREMENTS,
+  SUPPORTED_PROVIDERS,
+  TASK_SUITABILITY_TIERS,
+  TASK_TYPES,
+  VERIFICATION_STATUSES,
+  type CapabilityTier,
+  type QualityRequirement,
+  type SupportedProvider,
+  type TaskSuitabilityTier,
+  type TaskType,
+  type VerificationStatus,
+} from '../constants.js';
 
-export const SUPPORTED_PROVIDERS = [
-  'openai',
-  'anthropic',
-  'google',
-  'mistral',
-  'deepseek',
-  'together',
-] as const;
+export {
+  CAPABILITY_TIERS,
+  QUALITY_REQUIREMENTS,
+  SUPPORTED_PROVIDERS,
+  TASK_SUITABILITY_TIERS,
+  TASK_TYPES,
+  VERIFICATION_STATUSES,
+};
+export type {
+  CapabilityTier,
+  QualityRequirement,
+  SupportedProvider,
+  TaskSuitabilityTier,
+  TaskType,
+  VerificationStatus,
+};
 
 export const ProviderSchema = z.enum(SUPPORTED_PROVIDERS);
-export type SupportedProvider = z.infer<typeof ProviderSchema>;
 
-export const CAPABILITY_TIERS = ['flagship', 'mid-tier', 'smallest'] as const;
 export const CapabilityTierSchema = z.enum(CAPABILITY_TIERS);
-export type CapabilityTier = z.infer<typeof CapabilityTierSchema>;
 
-export const TASK_TYPES = [
-  'chat',
-  'classification_extraction',
-  'summarisation',
-  'code_generation',
-  'rag_qa',
-  'agentic_multi_step',
-] as const;
 export const TaskTypeSchema = z.enum(TASK_TYPES);
-export type TaskType = z.infer<typeof TaskTypeSchema>;
 
-export const QUALITY_REQUIREMENTS = [
-  'must_stay_frontier',
-  'good_enough',
-  'cheapest_that_works',
-] as const;
 export const QualityRequirementSchema = z.enum(QUALITY_REQUIREMENTS);
-export type QualityRequirement = z.infer<typeof QualityRequirementSchema>;
 
-export const TASK_SUITABILITY_TIERS = [
-  'frontier',
-  'strong',
-  'economy',
-  'unsuitable',
-] as const;
 export const TaskSuitabilityTierSchema = z.enum(TASK_SUITABILITY_TIERS);
-export type TaskSuitabilityTier = z.infer<typeof TaskSuitabilityTierSchema>;
 
-export const VERIFICATION_STATUSES = [
-  'verified',
-  'partial',
-  'unavailable',
-] as const;
 export const VerificationStatusSchema = z.enum(VERIFICATION_STATUSES);
-export type VerificationStatus = z.infer<typeof VerificationStatusSchema>;
 
 const NonNegativePriceSchema = z.number().finite().min(0);
 
