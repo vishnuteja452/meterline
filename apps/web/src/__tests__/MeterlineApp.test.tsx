@@ -199,12 +199,19 @@ describe('Meterline Web Application (Phase 4)', () => {
 
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Workload description'), {
-      target: {
-        value:
-          'We summarise 50k documents a month on GPT-6 Astra with 2000 input tokens.',
+    fireEvent.change(
+      await screen.findByLabelText(
+        'Workload description',
+        {},
+        { timeout: 5000 },
+      ),
+      {
+        target: {
+          value:
+            'We summarise 50k documents a month on GPT-6 Astra with 2000 input tokens.',
+        },
       },
-    });
+    );
     fireEvent.click(screen.getByRole('button', { name: /Extract Workloads/i }));
 
     expect(
@@ -257,9 +264,16 @@ describe('Meterline Web Application (Phase 4)', () => {
 
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Workload description'), {
-      target: { value: 'Run 20k support queries on GPT-6.3 Astra.' },
-    });
+    fireEvent.change(
+      await screen.findByLabelText(
+        'Workload description',
+        {},
+        { timeout: 5000 },
+      ),
+      {
+        target: { value: 'Run 20k support queries on GPT-6.3 Astra.' },
+      },
+    );
     fireEvent.click(screen.getByRole('button', { name: /Extract Workloads/i }));
 
     expect(

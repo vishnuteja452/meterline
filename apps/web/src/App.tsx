@@ -1,10 +1,15 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Loader2, X } from 'lucide-react';
 import { Header } from './components/Header.js';
-import { IntakePanel } from './features/intake/IntakePanel.js';
 import { HeroSection } from './features/landing/HeroSection.js';
 import { WorkloadBuilder } from './features/workloads/WorkloadBuilder.js';
 import { useMeterlineApp } from './hooks/useMeterlineApp.js';
+
+const IntakePanel = lazy(() =>
+  import('./features/intake/IntakePanel.js').then((mod) => ({
+    default: mod.IntakePanel,
+  })),
+);
 
 const ResultsDashboard = lazy(() =>
   import('./features/results/ResultsDashboard.js').then((mod) => ({
@@ -142,19 +147,32 @@ export function App() {
                 <HeroSection onAnalyzeClick={handleAnalyzeClick} />
 
                 <div ref={builderAnchorRef} className="space-y-6">
-                  <IntakePanel
-                    description={app.intakeDescription}
-                    onDescriptionChange={app.setIntakeDescription}
-                    isExtracting={app.isExtracting}
-                    intakeError={app.intakeError}
-                    intakeReview={app.intakeReview}
-                    draftErrors={app.intakeDraftErrors}
-                    onSubmitIntake={app.submitIntake}
-                    onUpdateDraft={app.updateIntakeDraft}
-                    onAddDraft={app.addIntakeDraftToWorkloads}
-                    onDiscardDraft={app.discardIntakeDraft}
-                    onClearReview={app.clearIntakeReview}
-                  />
+                  <Suspense
+                    fallback={
+                      <section
+                        aria-label="Loading plain-English intake"
+                        className="min-h-[280px] rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+                      >
+                        <p className="text-sm text-slate-600">
+                          Loading plain-English workload intake...
+                        </p>
+                      </section>
+                    }
+                  >
+                    <IntakePanel
+                      description={app.intakeDescription}
+                      onDescriptionChange={app.setIntakeDescription}
+                      isExtracting={app.isExtracting}
+                      intakeError={app.intakeError}
+                      intakeReview={app.intakeReview}
+                      draftErrors={app.intakeDraftErrors}
+                      onSubmitIntake={app.submitIntake}
+                      onUpdateDraft={app.updateIntakeDraft}
+                      onAddDraft={app.addIntakeDraftToWorkloads}
+                      onDiscardDraft={app.discardIntakeDraft}
+                      onClearReview={app.clearIntakeReview}
+                    />
+                  </Suspense>
 
                   <WorkloadBuilder
                     workloads={app.workloads}
