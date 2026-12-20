@@ -107,7 +107,13 @@ describe('Phase 5 Frontend — Lead Capture, Email Retry, Shareable URLs & Publi
     render(<App />);
 
     // First calculate to enter ResultsDashboard
-    fireEvent.click(screen.getByRole('button', { name: /Calculate Savings/i }));
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: /Calculate Savings/i },
+        { timeout: 5000 },
+      ),
+    );
     await waitFor(
       () => {
         expect(

@@ -1,5 +1,15 @@
-import { APP_NAME, SUPPORTED_PROVIDERS } from '@meterline/shared';
+import type { SupportedProvider } from '@meterline/shared';
 import { ArrowDownRight, Calculator, Layers, ShieldCheck } from 'lucide-react';
+
+const APP_NAME = 'Meterline — LLM Cost Optimizer';
+const SUPPORTED_PROVIDERS: readonly SupportedProvider[] = [
+  'openai',
+  'anthropic',
+  'google',
+  'mistral',
+  'deepseek',
+  'together',
+];
 
 interface HeroSectionProps {
   onAnalyzeClick: () => void;

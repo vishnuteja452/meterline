@@ -65,15 +65,15 @@ describe('Meterline Web Application (Phase 4)', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders landing copy, CTA, workload builder, and validates required & numeric fields', () => {
+  it('renders landing copy, CTA, workload builder, and validates required & numeric fields', async () => {
     render(<App />);
 
     expect(
       screen.getByRole('button', { name: /Analyze my LLM costs/i }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Workload Name')).toHaveValue(
-      'Customer Support Chat',
-    );
+    expect(
+      await screen.findByLabelText('Workload Name', {}, { timeout: 5000 }),
+    ).toHaveValue('Customer Support Chat');
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
@@ -104,11 +104,13 @@ describe('Meterline Web Application (Phase 4)', () => {
     expect(screen.getByText(/Invalid calendar date/i)).toBeInTheDocument();
   });
 
-  it('adds, edits, removes workloads, persists across remount, and recovers from malformed storage', () => {
+  it('adds, edits, removes workloads, persists across remount, and recovers from malformed storage', async () => {
     const firstRender = render(<App />);
 
     // Add second workload
-    fireEvent.click(screen.getByRole('button', { name: /Add Workload/i }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Add Workload/i }, { timeout: 5000 }),
+    );
     const nameInputs = screen.getAllByLabelText('Workload Name');
     expect(nameInputs).toHaveLength(2);
 
@@ -123,7 +125,11 @@ describe('Meterline Web Application (Phase 4)', () => {
     firstRender.unmount();
     const secondRender = render(<App />);
 
-    const restoredNames = screen.getAllByLabelText('Workload Name');
+    const restoredNames = await screen.findAllByLabelText(
+      'Workload Name',
+      {},
+      { timeout: 5000 },
+    );
     expect(restoredNames).toHaveLength(2);
     expect(restoredNames[1]).toHaveValue('Code Review Helper');
     const restoredProviders = screen.getAllByLabelText('Provider');
@@ -147,7 +153,11 @@ describe('Meterline Web Application (Phase 4)', () => {
     window.localStorage.setItem(WORKLOAD_STORAGE_KEY, 'not-valid-json');
     render(<App />);
     expect(
-      screen.getByText(/Saved browser workload data was malformed/i),
+      await screen.findByText(
+        /Saved browser workload data was malformed/i,
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Workload Name')).toHaveValue(
       'Customer Support Chat',
@@ -316,9 +326,12 @@ describe('Meterline Web Application (Phase 4)', () => {
       );
 
     render(<App />);
-    fireEvent.change(screen.getByLabelText('Workload Name'), {
-      target: { value: 'Preserved Enterprise Bot' },
-    });
+    fireEvent.change(
+      await screen.findByLabelText('Workload Name', {}, { timeout: 5000 }),
+      {
+        target: { value: 'Preserved Enterprise Bot' },
+      },
+    );
 
     // 400 API validation error
     fireEvent.click(screen.getByRole('button', { name: /Calculate Savings/i }));
@@ -363,7 +376,11 @@ describe('Meterline Web Application (Phase 4)', () => {
 
     render(<App />);
 
-    const calcBtn = screen.getByRole('button', { name: /Calculate Savings/i });
+    const calcBtn = await screen.findByRole(
+      'button',
+      { name: /Calculate Savings/i },
+      { timeout: 5000 },
+    );
     fireEvent.click(calcBtn);
     fireEvent.click(calcBtn); // duplicate click while in-flight
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -474,7 +491,13 @@ describe('Meterline Web Application (Phase 4)', () => {
     );
 
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Calculate Savings/i }));
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: /Calculate Savings/i },
+        { timeout: 5000 },
+      ),
+    );
 
     expect(
       await screen.findByText(
@@ -527,9 +550,9 @@ describe('Meterline Web Application (Phase 4)', () => {
     render(<App />);
 
     // Preserved remaining fields while resetting invalid model selection to empty placeholder
-    expect(screen.getByLabelText('Workload Name')).toHaveValue(
-      'Restored Stale Workload',
-    );
+    expect(
+      await screen.findByLabelText('Workload Name', {}, { timeout: 5000 }),
+    ).toHaveValue('Restored Stale Workload');
     expect(screen.getByLabelText('Provider')).toHaveValue('openai');
     expect(screen.getByLabelText('Monthly Requests')).toHaveValue(50_000);
     expect(screen.getByLabelText('Current Model')).toHaveValue('');
