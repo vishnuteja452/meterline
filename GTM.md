@@ -1,31 +1,29 @@
 # Meterline — Go-To-Market Strategy (`GTM.md`)
 
-> **Planning Disclosure:** All market targets, 30-day projections, and exclusive channel ideas below are **unvalidated hypotheses** until live customer interviews (`CUSTOMER_CONVERSATIONS.md`) and deployment verification run.
+> **Evidence Classification:** Meterline claims **no validated product-market fit or live customer demand**. Items below distinguish **Validated Facts** (verified code/live deployment), **Secondary Research Findings** ([SECONDARY_CUSTOMER_RESEARCH.md](docs/SECONDARY_CUSTOMER_RESEARCH.md)), **Product Hypotheses & Illustrative Assumptions** ([CUSTOMER_RESEARCH_SIMULATIONS.md](docs/CUSTOMER_RESEARCH_SIMULATIONS.md)), and **Unvalidated Pricing / WTP Assumptions** (`0 / 3` live interviews in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)).
 
-## 1. Ideal Customer Profile (ICP) & Buying Trigger
-- **Target Buyer:** **Staff AI Engineer** or **Head of Engineering** at a **Seed to Series A B2B SaaS startup (10–35 employees)** spending **\$2,000–\$20,000/month** on LLM APIs across customer-facing chat, document summarisation, and background classification pipelines (e.g., running `gpt-6.3-astra` or `claude-opus-5-5`).
-- **Buying Trigger Moment:** Monthly OpenAI or Anthropic spend spikes 2x+ after shipping long-context RAG or multi-step agent loops right before a quarterly finance or board review, prompting leadership to demand fast cost cuts without degrading product quality.
-- **Exact Search Queries Used:** `"gpt-6.3-astra vs gpt-6.1-terra api pricing"`, `"claude-opus-5-5 prompt caching savings calculator"`, `"how to cut openai api bill without losing quality"`, and `"llm cost calculator caching batch routing"`.
+## 1. Ideal Customer Profile (ICP) & Trigger *(Product Hypothesis)*
+- **Hypothetical Target Buyer:** **Staff AI Engineer** or **Head of Engineering** at a **Seed to Series A B2B SaaS startup (`10–35` employees)** spending **\$2,000–\$20,000/month** on LLM APIs across chat, extraction, and classification workloads (`gpt-6.3-astra`, `claude-opus-5-5`). *(Solo developers at `<\$500/mo` remain out-of-scope for revenue conversion, per Persona 1–2 simulations.)*
+- **Hypothetical Buying Trigger:** Monthly OpenAI or Anthropic invoices spike 2x+ after adding uncached multi-step agent loops or long-context RAG right before a finance review.
+- **Assumed Search Queries:** `"gpt-6.3-astra vs gpt-6.1-terra api pricing"`, `"claude-opus-5-5 prompt caching savings calculator"`, `"how to cut openai api bill without losing quality"`, `"llm cost calculator caching batch routing"`.
 
-## 2. Positioning & Differentiation
-Unlike generic spreadsheets (which quickly become stale and double-count caching + batching discounts) or production LLM gateways (which require live inference SDK integration before showing value), Meterline requires zero login or code changes. It extracts workloads from plain English (`POST /api/intake`) or manual specs, enforces task-suitability tiers (`MODEL_TIERS.md`), runs a deterministic 5-step sequential waterfall against cited `PRICING_SOURCES.md` rates, and exports PII-free `/r/:shareId` reports replacing custom workload names with `"Workload 1"`.
+## 2. Positioning *(Validated Implementation + Unvalidated Value Hypothesis)*
+- **Validated Fact (Implemented):** Meterline runs zero-login on `https://meterline-iota.vercel.app/`, modeling `23` catalog models across `6` providers (`PRICING_SOURCES.md`), quality tiers (`MODEL_TIERS.md`), sequential 5-step waterfall savings without double-counting, and PII-stripped `/r/:shareId` reports (`Workload 1`).
+- **Secondary Research Alignment:** Public OpenAI/Anthropic docs, ProjectDiscovery's `59%` prompt-caching case study (`7% -> 84%` hit rate), `RouteLLM` (`>2x` cost reduction), and Hacker News threads (`#46290620`, `#42748063`, `#45595709`) confirm engineers face prefix-cache pitfalls and want transparent token math. However, those sources challenge naive defaults (`1,024`-token minimum cache threshold; low Day-1 cache hit rates) and do **not** validate Meterline's UX or B2B demand.
 
-## 3. Organic Channels & 30-Day Plan to 100 Users (\$0 Paid Ads)
-- **Specific Channels (Organic Only):**
-  - Hacker News (`Show HN` launch), Reddit (`r/LocalLLaMA`, `r/SaaS`, `r/MachineLearning`, `r/LangChain`), Indie Hackers, X (`#buildinpublic` threads), Latent Space Discord, and TypeScript Discord showcase channels.
-  - Pitching technical cost-audit breakdowns to AI engineering newsletters (*Latent Space*, *Ben's Bites*, *TLDR AI*) as community submissions.
-- **Week-by-Week Execution Plan (Target = 100 Users):**
-  - **Week 1 (25 users):** Personal outreach to 25 founder/engineering contacts paired with 15-minute discovery calls (`CUSTOMER_INTERVIEW_GUIDE.md`) plus an Indie Hackers and `r/SaaS` feedback post (`25 users`).
-  - **Week 2 (30 users; cumulative 55):** `Show HN` launch showcasing Meterline's non-double-counting waterfall and public `PRICING_SOURCES.md` methodology, followed by a technical thread on `r/LocalLLaMA` (`30 users`).
-  - **Week 3 (25 users; cumulative 80):** Publish a concrete catalog insight thread analyzing real `claude-haiku-5-5` (`>100K` context cliff) and `gemini-3.8-flash` (`2027-01-01` promo expiry) math, shared in `r/LangChain`, Latent Space Discord, and submitted to *Ben's Bites* / *TLDR AI* (`25 users`).
-  - **Week 4 (20 users; cumulative 100):** Organic share-loop conversions when engineers paste `/r/:shareId` Open Graph preview cards into team Slack/finance threads, plus targeted replies to teams posting API bill spikes on `r/MachineLearning` and X (`20 users`). **Total: 100 organic users.**
+## 3. Organic Channels & 30-Day Plan to 100 Users *(Illustrative Plan — Unvalidated)*
+- **Named Organic Channels (`\$0` Paid Ads):** Hacker News (`Show HN`), `r/LocalLLaMA`, `r/SaaS`, `r/MachineLearning`, `r/LangChain`, Indie Hackers, X (`#buildinpublic`), Latent Space Discord, TypeScript Discord, and organic submissions to *Latent Space*, *Ben's Bites*, and *TLDR AI*.
+- **Illustrative Weekly User Targets (`100` Total):**
+  - **Week 1 (`25`):** Direct outreach to `25` founder/engineering contacts paired with `10–15` minute discovery interviews (`CUSTOMER_INTERVIEW_GUIDE.md`) plus Indie Hackers and `r/SaaS` feedback posts.
+  - **Week 2 (`30`; cumulative `55`):** `Show HN` technical post detailing Meterline's non-double-counting waterfall and public `PRICING_SOURCES.md` methodology, plus an `r/LocalLLaMA` discussion.
+  - **Week 3 (`25`; cumulative `80`):** Publish concrete pricing-cliff notes (`claude-haiku-5-5` `>100K` context tier and `gemini-3.8-flash` `2027-01-01` promo expiry) across `r/LangChain`, Latent Space Discord, and newsletter submissions.
+  - **Week 4 (`20`; cumulative `100`):** Organic `/r/:shareId` Open Graph preview cards shared inside team Slack/finance threads plus helpful replies to API bill threads on X and `r/MachineLearning`.
 
-## 4. Exclusive Meterline Distribution Channel (Planned Hypothesis)
-- **Channel:** **Committed-Capacity & Routing Qualification Inside High-Savings Reports (`/r/:shareId`).**
-- **Why Only Meterline Can Use It:** Generic calculators or observability blogs earn nothing from underlying token spend. Meterline's business model centers on brokering committed-use API capacity and routing easy traffic. By highlighting a dedicated `>$1,000/month` optimization banner alongside an explicit **assumed 20% committed-capacity scenario** (`isAssumedDiscount: true`), Meterline pre-qualifies high-spend engineering buyers directly inside the executive summary they already forward to finance. *(Future capability: live routing gateway and capacity brokerage are not yet implemented.)*
+## 4. Exclusive Channel & Unvalidated Commercial Assumptions
+- **Planned Exclusive Channel *(Hypothesis Only)*:** High-savings `/r/:shareId` executive reports pre-qualifying `>\$1,000/month` buyers via an explicit **assumed 20% committed-capacity scenario** (`isAssumedDiscount: true`). Unlike pure monitoring dashboards experiencing acquisition churn (`Tokonomics` 2026 guide), Meterline intends to monetize capacity brokerage and traffic routing—capabilities that **do not exist today**.
+- **Unvalidated Pricing & Willingness-to-Pay (`WTP`) Assumptions:** All revenue numbers in [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) (`15%` brokerage spread / `\$500/mo` routing fee, `\$300` blended CAC, `2.0%` lead-to-paid conversion) are illustrative hypotheses requiring `0 -> 3+` live founder interviews to test direct-lab discount pushback and enterprise procurement friction.
 
-## 5. Measurable Week-1 Success Targets (Hypotheses)
-- **25** unique users running at least one `POST /api/calculate` analysis.
-- **>= 15** customized multi-workload or plain-English intake runs (`>= 60%` of active users).
-- **>= 6** saved lead/report submissions (`>= 24%` calculation-to-lead rate).
-- **>= 4** `/r/:shareId` links shared/re-opened and **>= 3** live discovery interviews completed.
+## 5. Week-1 Measurable Validation Targets *(Hypotheses)*
+- **`25`** unique users completing `POST /api/calculate` (`>= 15` multi-workload or `/api/intake` runs).
+- **`>= 6`** saved `/api/leads` reports (`>= 24%` calc-to-lead) and **`>= 4`** shared `/r/:shareId` views.
+- **`>= 3`** genuine `10–15` minute customer interviews logged in `CUSTOMER_CONVERSATIONS.md` to test ICP, trust, and unprompted WTP.

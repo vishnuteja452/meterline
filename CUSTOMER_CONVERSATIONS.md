@@ -1,8 +1,14 @@
 # Meterline — Customer Conversations Evidence Log (`CUSTOMER_CONVERSATIONS.md`)
 
-> **Integrity Notice (Honest Current Status):**  
-> **Completed interviews: 0 / 3.**  
-> No customer interviews have been conducted yet as of `2026-12-20`. Zero names, companies, dates, monthly LLM spend figures, direct quotes, willingness-to-pay signals, or findings have been fabricated. When three genuine `10–15` minute discovery conversations take place using `CUSTOMER_INTERVIEW_GUIDE.md`, populate each completed record below (`150–300` words per interview record) strictly from real notes and verbatim quotes.
+> **Integrity Notice & Interview Status:**  
+> - **Assignment Requirement:** Conduct **3 genuine customer discovery interviews** (`10–15` minutes each, `150–300` words per record, `>= 3` verbatim participant quotes each).  
+> - **Completed real interviews:** **`0 / 3`**  
+> - **Interview status:** **`Not conducted`**  
+> - **Reason:** **Unable to recruit participants before the submission deadline.**  
+> - **Templates status:** All three structured interview templates below remain ready for genuine future validation using [CUSTOMER_INTERVIEW_GUIDE.md](CUSTOMER_INTERVIEW_GUIDE.md). Zero names, companies, dates, LLM spend figures, direct quotes, or willingness-to-pay responses have been fabricated.
+> - **Companion Research (Not Substitutes for Real Interviews):**  
+>   - Hypothetical persona stress-tests: [docs/CUSTOMER_RESEARCH_SIMULATIONS.md](docs/CUSTOMER_RESEARCH_SIMULATIONS.md) *(explicitly simulated, not real evidence)*  
+>   - Public technical & community evidence: [docs/SECONDARY_CUSTOMER_RESEARCH.md](docs/SECONDARY_CUSTOMER_RESEARCH.md) *(verified public sources, not direct interviews)*
 
 ---
 
