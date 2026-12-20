@@ -5,14 +5,14 @@ Meterline helps developers, engineering leads, and AI product teams audit their 
 > **Current Implementation & Release Status (2026-12-20):**  
 > - **Vercel-Only Full-Stack Production Live:** Meterline frontend (`apps/web/dist`), `8` Node.js 26 ESM Vercel Functions (`api/*.ts` backed by `@meterline/api/serverless`), and **Supabase PostgreSQL** (`aqjvmbhrjjvvaxlybmew`, migrations `001` & `002`) are live and verified on **`https://meterline-iota.vercel.app`** (`dpl_ABfHGH1HGExDFeCRC9Q7xYKJtQzA` `READY`, `90/90` automated tests across `16` files). Resend transactional email remains cleanly degraded (`BLOCKED`) until sender domain DNS + credentials are configured.  
 > - **Verification & Audits:** See [FINAL_RELEASE_AUDIT.md](FINAL_RELEASE_AUDIT.md), [FINAL_3_HOUR_STATUS.md](FINAL_3_HOUR_STATUS.md), [ENGINEERING_FINAL_REPORT.md](ENGINEERING_FINAL_REPORT.md), and [PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md](PHASE_6E_TASK_3_LIVE_DEPLOYMENT_REPORT.md) for live `200`/`201`/`400`/`404`/`410`/`503` checks and repeat mobile Lighthouse audits (**Accessibility 100 / Best Practices 100 / SEO 100 / Performance 96–97** live on `cfb453d` (`FCP/LCP 2.2s, TBT 0ms, CLS 0`), **97** on local `vite preview`).  
-> - **User-Owned Submission Items Remaining:** Rotate `SUPABASE_SERVICE_ROLE_KEY`, add optional `OPENAI_API_KEY` + Resend DNS/credentials (`BLOCKED`), upload the recorded `docs/demo/meterline-demo.webm` demo video to YouTube (`docs/DEMO_SCRIPT.md`), conduct `3` genuine customer interviews (`0/3`), and complete the `Day 6 (2026-12-21)` commit (`5/6` build log entries, `4/5` distinct Git days).
+> - **User-Owned Submission Items Remaining:** Rotate `SUPABASE_SERVICE_ROLE_KEY`, optionally add `OPENAI_API_KEY` + Resend DNS/credentials (`BLOCKED`), conduct `3` genuine customer interviews (`0/3`), and complete the `Day 6 (2026-12-21)` commit (`5/6` build log entries, `4/5` distinct Git days).
 
 ---
 
 ## Live Deployment, Screenshots & Demo Video
 
 - **Live Full-Stack Application URL (Vercel):** https://meterline-iota.vercel.app/
-- **Demo Video Script & Recording:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (`00:03:27.56` production walkthrough recorded locally to `docs/demo/meterline-demo.webm`) *(`[OPERATOR ACTION — Upload docs/demo/meterline-demo.webm to YouTube (optional voiceover) and paste accessible URL here before Google Form submission]`)*
+- **Demo Video (Unlisted YouTube):** https://youtu.be/gcFMgvyltu0 (`00:03:27.56` production walkthrough; timed script at [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md))
 - **Genuine Live Production Screenshots (`docs/screenshots/`):**
   1. **Landing, Hero & Plain-English AI Intake (`1280x900`):**  
      ![Landing and Intake Builder](docs/screenshots/01-landing-intake-builder.png)

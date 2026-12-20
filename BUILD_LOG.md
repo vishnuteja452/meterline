@@ -92,8 +92,9 @@
 **Learned:**
 - Separating `0/3` primary interview honesty from verified public developer literature (`1,024`-token minimum caching floor on HN, `7% -> 84%` ProjectDiscovery hit rate ramp, `RouteLLM` `>2x` savings) improves audit credibility without misrepresenting secondary research as live customer validation.
 - Keeping `.webm` demo masters gitignored under `docs/demo/` lets the finished recording travel alongside the workspace cleanly without bloating Git packfiles.
+- **Demo Video Published (Unlisted YouTube):** Added live uploaded demo URL https://youtu.be/gcFMgvyltu0 (`HTTP 200` verified) into `README.md`, `FINAL_SUBMISSION_CHECKLIST.md`, `FINAL_3_HOUR_STATUS.md`, and `FINAL_RELEASE_AUDIT.md` while keeping `docs/DEMO_SCRIPT.md` and `docs/demo/meterline-demo.webm` unchanged.
 **Stuck on:**
-- YouTube demo video upload, Supabase secret key rotation in Dashboard, optional `OPENAI_API_KEY` / Resend DNS setup, and committing on `2026-12-21` require user authentication and calendar time.
+- Supabase secret key rotation in Dashboard, optional `OPENAI_API_KEY` / Resend DNS setup, `0/3` genuine interviews, and committing on `2026-12-21` (if submitting tomorrow) remain user-owned.
 
 ---
 
@@ -103,8 +104,8 @@
    - In Supabase (`aqjvmbhrjjvvaxlybmew` -> `Settings > API Keys > Publishable and secret API keys`), create a **new** `sb_secret_...` key first (do **not** delete the old key yet).
    - Replace `SUPABASE_SERVICE_ROLE_KEY` (`sensitive`) in Vercel (`meterline` -> `Settings > Environment Variables` for Production & Preview) and trigger a new Vercel production deployment.
    - Smoke-test `GET /health` (`200`), `POST /api/leads`, `GET /api/reports/:shareId`, delete test rows, and **only then** delete the older exposed `sb_secret_...` key in Supabase.
-2. **Upload Demo Video & Link `README.md`:**
-   - Review `docs/demo/meterline-demo.webm` (`00:03:27.56`), optionally add live voiceover synced to `docs/DEMO_SCRIPT.md`, upload to YouTube (Unlisted or Public), and replace the demo placeholder in `README.md` with the verified live YouTube URL.
+2. **Verify Linked Demo Video:**
+   - Already uploaded and linked in `README.md` (`https://youtu.be/gcFMgvyltu0`). Confirm playback access before submitting the Google Form.
 3. **Final Verification & Genuine `Day 6` Git Commit (`5th` Calendar Day):**
    - Run `npm.cmd run build`, `npm.cmd run typecheck`, and `npm.cmd test` (`90/90` tests).
    - Replace this checklist with a genuine `## Day 6 — 2026-12-21` entry documenting the real completed rotation, video upload, and final checks.
