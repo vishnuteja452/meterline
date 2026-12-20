@@ -1,0 +1,84 @@
+# Meterline — Final Submission Checklist (`FINAL_SUBMISSION_CHECKLIST.md`)
+
+**Audit Date:** `2026-12-20`  
+**Reference Standard:** `Web_Dev_Assignment_2026_Credex.pdf` (Pages 1–8)  
+**Verified Repo Head (Prior to Checklist Commit):** `81e8b83` (`https://github.com/vishnuteja452/meterline`)  
+**Verified Live Deployment:** `https://meterline-iota.vercel.app/` (`dpl_MShE27r55Fbx7zKJGzXqHGdYXUkQ` `READY` / `dpl_BSmtb2cn5htynhqeCU8jpMLhn7iT` live verified)
+
+> **Status Legend:** `PASS` (verified implemented & checked) · `FAIL` (verified failing / below target threshold right now) · `USER ACTION REQUIRED` (requires genuine external human action, account login/DNS, real interviews, video recording, or future calendar days — never fabricated).
+
+---
+
+## 1. MVP Functional Requirements (PDF Pages 2–4)
+
+| Requirement | Status | Verification Evidence / Exact Note |
+| :--- | :---: | :--- |
+| **Six+ Providers & 18+ Models (Flagship / Mid / Economy)** | **PASS** | `packages/shared/src/pricing/catalog.ts` implements **`23` models across `6` providers** (`openai`, `anthropic`, `google`, `mistral`, `deepseek`, `together`). Note: DeepSeek publishes only 2 first-party models (`deepseek-v4-pro`, `deepseek-flash`), documented honestly in `PRICING_SOURCES.md`. |
+| **1. Multi-Line Workload Input + `localStorage` Persistence** | **PASS** | Multi-workload builder (`WorkloadBuilder.tsx`), all required fields (`provider`, `modelId`, `monthlyRequests`, `averageInputTokens`, `averageOutputTokens`, `taskType`, `qualityRequirement`, `repeatedPrefixShare`, `batchEligibleShare`), plus Zod-validated `localStorage` (`meterline.workloads.v1`) with stale-model guard (`storage.ts`). |
+| **2. Plain-English AI Intake (`POST /api/intake`)** | **PASS** *(Backend + UI)* / **`USER ACTION REQUIRED`** *(Optional Live Key)* | Strict JSON extraction via Zod (`LlmIntakeRawResultSchema`), catalog reconciliation, `missingFields` / `inferredFields` / `uncertainFields` human review before calculation, `<= 2,000` chars, `15s` timeout, rate limit, `$5/day` admission guard, graceful `503 LLM_NOT_CONFIGURED` fallback verified live. Add `OPENAI_API_KEY` on Vercel only if you want live extraction enabled for reviewers. |
+| **3. Deterministic Cost Engine (6 Levers, Non-Double-Counting)** | **PASS** | `packages/shared/src/engine/calculator.ts` runs current cost + 5-step sequential waterfall (`model_downgrade -> model_routing -> prompt_caching -> batch_pricing -> committed_capacity 20% assumed`), date-aware `gemini-3.8-flash` switching, context cliffs (`>100K` / `>272K`), and explicit `pricingAccuracy` flags (`32/32` shared tests). |
+| **4. Results Page (KPIs, Per-Line Breakdown, Top-3 Per Line, Charts, Thresholds)** | **PASS** | Headline KPIs, per-line 5-step waterfall, Top-3 alternatives **per workload line** with trade-offs & quality tiers, 3 Recharts charts, `>$1,000/mo` CTA, and `<$50/mo` honest price-alert signup verified locally and live in Chromium. |
+| **5. Lead Capture, PostgreSQL Storage & Abuse Protection** | **PASS** *(DB Live)* / **`USER ACTION REQUIRED`** *(Resend Email `BLOCKED`)* | `POST /api/leads` (`201 Created`) verified end-to-end against live Supabase `aqjvmbhrjjvvaxlybmew` (migrations `001` & `002`, RLS, atomic RPCs, IP rate limits, `$5/day` cap). Resend email code + tests pass locally, but live sending is `BLOCKED` until Resend login + domain DNS verification. |
+| **6. Shareable Result URL (`/r/:shareId`), Stripped PII & Dynamic OG Image** | **PASS** | Verified live on `https://meterline-iota.vercel.app/`: neutral `Workload 1` labels, `0` PII/UUID leaks across JSON/HTML/DOM/PNG, dynamic `17,549`-byte `1200x630` PNG (`/api/reports/:shareId/og.png`), crawler HTML (`Slackbot`, `MicrosoftPreview`, `Bluesky Cardyb`), `no-store` headers, and immediate `410` on expiry & revocation. |
+
+---
+
+## 2. Technical Constraints & Infrastructure (PDF Pages 4–6)
+
+| Requirement | Status | Verification Evidence / Exact Note |
+| :--- | :---: | :--- |
+| **Frontend Stack (React + TypeScript + Vite + Tailwind) & Justification** | **PASS** | `apps/web` justified cleanly in `ARCHITECTURE.md`. |
+| **No Secrets in Repo or Client Bundle** | **PASS** | `.env` gitignored; `SUPABASE_SERVICE_ROLE_KEY` stored as Vercel `sensitive`; secret regex scan clean; `0` `localhost:4000` calls or server secrets in built bundle. *(User action: rotate Supabase key in Dashboard since an earlier key appeared in chat.)* |
+| **Cost Safety (`<= $5/day` LLM cap)** | **PASS** | `LLM_DAILY_SPEND_CAP_USD` capped `<= 5` in Zod schema + synchronous pre-call reservations in `DailySpendTracker` (`llmIntakeService.ts`, documented scope limitation across serverless cold starts). |
+| **Lighthouse Mobile: Accessibility `>= 90`** | **PASS** | **`100 / 100`** across baseline, local preview, and all live Vercel audits. |
+| **Lighthouse Mobile: Best Practices `>= 90`** | **PASS** | **`100 / 100`** across local preview and all post-fix live Vercel audits (baseline `96` -> `100`). |
+| **Lighthouse Mobile: Performance `>= 85` on Deployed URL** | **PASS (Warm / Local) / FAIL on Edge Cold Jitter (`84`)** | Local `vite preview`: **`89`** (`FCP/LCP 3.0s, TBT 0ms`). Live Vercel: **`85`** on `lh-prod-warm` (`FCP/LCP 3.4s, TBT 0ms`), **`84`** on final deploy check (`FCP/LCP 3.5s, TBT 0ms, CLS 0`) due to long-haul RTT variance right at the `85` boundary. |
+| **GitHub Actions CI (`.github/workflows/ci.yml`) Green on `main`** | **PASS** | Verified GitHub Actions run `50626490698` on `81e8b83` (`Meterline CI`: `completed -> success`, installing via `npm ci`, running `build`, `typecheck`, and `test`). |
+| **Automated Tests (`>= 8`: `>= 5` Engine + `>= 2` LLM Validation)** | **PASS** | **`90 / 90` tests across `16` files** (`22` engine tests in `calculator.test.ts`, `12` LLM intake tests in `intake.test.ts`, `40` API tests, `18` web tests). |
+
+---
+
+## 3. Required Root Deliverables, Word Counts & Cadence (PDF Pages 5–8)
+
+| File / Deliverable | Requirement | Status | Exact Verification Check |
+| :--- | :--- | :---: | :--- |
+| **`README.md`** | 2–3 sentences, **3+ screenshots**, **demo video link**, quick start, env vars, **5 Decisions**, live URL | **PASS** *(All except Video Link)* / **`USER ACTION REQUIRED`** *(Demo Video)* | Live URL (`https://meterline-iota.vercel.app/`), `5` Decisions, quick start, env table, and `3` verified live screenshots (`docs/screenshots/`) present; `DEMO_SCRIPT.md` ready, playable video link awaits your recording. |
+| **`ARCHITECTURE.md`** | Diagram, data flow, stack why, bounded LLM cost/latency, 10k/day scaling | **PASS** | Mermaid diagram, end-to-end data flow, stack justification, `$5/day` admission guard + `15s` timeout, Vercel-only limits, and Redis/queue scaling strategy present. |
+| **`BUILD_LOG.md`** | **6 dated entries** matching exact format (`Day 1`..`Day 6`) | **`USER ACTION REQUIRED`** | **`4 / 6` genuine entries completed** (`2026-12-16`, `2026-12-17`, `2026-12-18`, `2026-12-20`); add genuine `Day 5` & `Day 6` entries on upcoming days (never backdate). |
+| **Git History (`5+` distinct days)** | Conventional Commits across **`>= 5` distinct calendar days** | **`USER ACTION REQUIRED`** | **`4` distinct calendar days committed** (`2026-12-16`, `2026-12-17`, `2026-12-18`, `2026-12-20`); commit meaningful progress on at least **1 additional calendar day** before submitting. |
+| **`RETRO.md`** | 5 questions, `150–400` words each, self-ratings 1–10 | **PASS** | Updated `RETRO.md` aligns with `90/90` tests and live Vercel + Supabase verification while transparently noting pending interviews and Resend DNS. |
+| **`TESTS.md`** | List every test file, coverage, command | **PASS** | Lists all `16` test files and `90` tests plus automated vs. live verification boundaries. |
+| **`PRICING_SOURCES.md`** | Every price, official URL, date checked | **PASS** | All `23` models across `6` providers cited with official provider pricing URLs and `checked 2026-12-16` snapshot dates. |
+| **`MODEL_TIERS.md`** | Quality tiers per task type, sources, judgment notes | **PASS** | Complete 6-task matrix, cited leaderboards/docs, and conservative placement rationales. |
+| **`PROMPTS.md`** | Full prompts, schema, design choices, failing input | **PASS** | Complete system/user prompts (`v1.0.0`), `LlmIntakeRawResultSchema`, breaking input, and reconciliation guard documented. |
+| **`GTM.md`** | `300–700` words; exact ICP, trigger, communities, 100-user `$0` plan, exclusive channel, week-1 numbers | **PASS** | Verified `575` words, concrete ICP (`Staff AI Engineer` / `Head of Engineering`, Seed–Series A), queries, organic channels, 100-user math, and committed-capacity report loop. |
+| **`UNIT_ECONOMICS.md`** | `300–700` words; LTV/margin, channel CAC, funnel conversion, `$1M` ARR in 18m math | **PASS** | Verified `698` words (Render reference replaced with `Vercel + Supabase + Resend`), weighted `$300` CAC, `2.0%` conversion math, churned `190 -> 168` active `$1M ARR` scenario. |
+| **`CUSTOMER_CONVERSATIONS.md`** | **3 real interviews** (`150–300` words each, `3+` direct quotes each) | **`USER ACTION REQUIRED`** | **`0 / 3` completed** (3 clean non-leading interview templates ready; zero fabricated quotes/interviews). Highest-weight open entrepreneurial deliverable (`25`-pt category). |
+| **`LANDING_COPY.md`** | Hero `<=10` words, sub `<=25` words, CTA, labeled mocked proof, 5 FAQs | **PASS** | Hero (`7` words), Subheadline (`21` words), Primary CTA (`Analyze my LLM costs`), explicitly labeled mocked quote, 5 FAQs including storage & accuracy. |
+| **`METRICS.md`** | `200–500` words; North Star, 3 input metrics, first instrumentation, pivot threshold | **PASS** | Verified `431` words, non-DAU North Star (`Weekly Qualified High-Savings Leads Created`), 3 input metrics, backend counter plan, `>= 200`-denominator pivot rules. |
+
+---
+
+## 4. Final Credex Google Form Submission Packet (Ready Reference — DO NOT SUBMIT YET)
+
+Use these exact verified details once the remaining user actions in Section 5 below are completed:
+
+- **Public GitHub Repository URL:** `https://github.com/vishnuteja452/meterline`
+- **Live Deployed Application URL:** `https://meterline-iota.vercel.app/`
+- **API Health Endpoint (Optional Verification Reference):** `https://meterline-iota.vercel.app/health`
+- **Demo Video Link:** `<INSERT PLAYABLE URL AFTER RECORDING USING DEMO_SCRIPT.md>` *(also update line in `README.md`)*
+- **Short Product Summary (if asked by form):**
+  > Meterline is a free, no-login LLM Cost Optimizer built with React, TypeScript, Tailwind CSS, Recharts, Node.js Vercel Serverless Functions, and Supabase PostgreSQL. Users describe workloads in plain English (via schema-validated, budget-capped LLM extraction) or build multi-line stacks manually across 23 verified models from 6 providers, receive deterministic sequential 5-step waterfall savings and Top-3 model alternatives per line, and generate PII-stripped public `/r/:shareId` reports with dynamic Open Graph preview images.
+
+---
+
+## 5. Short Prioritized Actions Requiring Your Participation Before Submitting
+
+1. **Conduct 3 Real Customer Interviews (`0/3`):** Run 3 genuine 10–15 minute conversations using [CUSTOMER_INTERVIEW_GUIDE.md](CUSTOMER_INTERVIEW_GUIDE.md) and populate [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) (`150–300` words + `3+` direct quotes each). *(Strict zero-fabrication rule.)*
+2. **Record & Upload Demo Video:** Record a `3:30–4:15` video against `https://meterline-iota.vercel.app/` following [DEMO_SCRIPT.md](DEMO_SCRIPT.md) and paste the link into `README.md`.
+3. **Complete Remaining Calendar Days (`4/6` Log Entries & `4/5` Git Days):** Add genuine `Day 5` and `Day 6` entries to [BUILD_LOG.md](BUILD_LOG.md) and make meaningful commits (e.g., interview updates + demo link in `README.md`) across at least 1 more calendar day (`>= 5` total distinct days).
+4. **Credential Hygiene & Optional/Blocked Providers:**
+   - **Recommended Security:** Rotate `SUPABASE_SERVICE_ROLE_KEY` in Supabase Dashboard (`aqjvmbhrjjvvaxlybmew` → Settings → API) and update it in Vercel.
+   - **Resend (`BLOCKED`):** Sign in to `https://resend.com/`, verify domain `SPF`/`DKIM`/`DMARC`, and add `RESEND_API_KEY` + `RESEND_FROM_EMAIL` in Vercel if live email delivery is required.
+   - **Optional Live Intake:** Add `OPENAI_API_KEY` (`LLM_PROVIDER=openai`) in Vercel if you want AI extraction active alongside manual calculation on the live URL.
+5. **Submit Google Form:** Only after Steps 1–4 are complete, submit the Credex Google Form before the deadline (`11:59 PM IST`).

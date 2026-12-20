@@ -3,7 +3,7 @@
 > **Important Disclosure:** Meterline is pre-launch with zero paying customers. All channel weights, volumes, discounts, take rates, CAC estimates, churn assumptions, and revenue scenarios below are **illustrative planning assumptions**, not observed financial results.
 
 ## 1. Core Business Model vs. Implemented Functionality
-- **Implemented Today (Phases 1–6A):** Free self-serve cost calculator, optional plain-English LLM intake (`<= \$5/day` cap), Supabase PostgreSQL lead/report storage, Resend email delivery, and PII-stripped `/r/:shareId` shareable reports.
+- **Implemented Today (Live on Vercel + Supabase):** Free self-serve cost calculator, optional plain-English LLM intake (`<= \$5/day` cap), Supabase PostgreSQL lead/report storage, Resend email delivery integration, and PII-stripped `/r/:shareId` shareable reports.
 - **Intended Business Model (Unvalidated Hypothesis, Not Yet Implemented):** Meterline aims to monetize by brokering **committed-use API capacity** (wholesale volume discounts) and operating an **easy-traffic routing gateway** for high-spend accounts surfaced by the `>$1,000/month` lead flow. *(A Pro monitoring SaaS tier remains a separate optional hypothesis.)*
 - **Revenue vs. Pass-Through Spend Rule:** Underlying customer API spend routed through Meterline's future gateway is **pass-through supplier volume**, never Meterline revenue or ARR. Only Meterline's net fee or capacity spread counts as revenue.
 
@@ -41,5 +41,5 @@
 - **Why This Target Is Ambitious:** Neither the routing gateway nor wholesale capacity brokerage is implemented yet; closing ~11 B2B infrastructure contracts/month requires proving production SLAs and zero quality regression first.
 
 ## 6. Break-Even & CAC Payback
-- **Fixed Cloud Stack (`Render` + `Supabase` + `Vercel` + `Resend`, `\$120–\$240/month`):** Covered by **1 paying customer (`\$480/month` gross profit)**.
+- **Fixed Cloud Stack (`Vercel` + `Supabase` + `Resend`, `\$45–\$140/month`):** Covered by **1 paying customer (`\$480/month` gross profit)**.
 - **CAC Payback:** `\$300 / \$480 = 0.63 months` (`~19 days` at assumed weighted organic CAC; `3.0 months` even at `\$1,440` sales CAC).

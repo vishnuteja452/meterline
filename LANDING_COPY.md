@@ -1,6 +1,6 @@
 # Meterline — Landing Page Copy (`LANDING_COPY.md`)
 
-> **Scope Accuracy Note:** All product copy below strictly reflects implemented functionality from Phases 1–6A. No unimplemented live billing sync, user accounts, or guaranteed provider discounts are claimed.
+> **Scope Accuracy Note:** All product copy below strictly reflects Meterline's current live implementation. No unimplemented live billing sync, user accounts, or guaranteed provider discounts are claimed.
 
 ---
 
@@ -25,7 +25,7 @@ Calculate deterministic monthly savings across six major providers, apply sequen
 
 ## Illustrative Social Proof Block `[MOCKED — NOT A REAL TESTIMONIAL]`
 
-> **[MOCKED — NOT A REAL TESTIMONIAL: Illustrative design placeholder only; 0 live customer testimonials or interviews have been conducted as of 2026-12-17.]**
+> **[MOCKED — NOT A REAL TESTIMONIAL: Illustrative design placeholder only; 0 live customer testimonials or interviews have been conducted as of 2026-12-20.]**
 >
 > *"Seeing prompt caching and batch discounts calculated sequentially after downgrading our classification model gave our team realistic numbers we could actually present in our budget review."*  
 > — **[Mocked Placeholder Role], Seed-Stage SaaS Team**
