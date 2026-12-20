@@ -26,7 +26,6 @@ function inlineBuiltCssPlugin(): Plugin {
           );
           if (linkPattern.test(html)) {
             html = html.replace(linkPattern, `<style>${chunk.source}</style>`);
-            delete bundle[fileName];
           }
         }
       }
